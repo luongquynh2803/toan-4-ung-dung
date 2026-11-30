@@ -1,0 +1,514 @@
+/* ============================================================================
+   BG3D-KIT.CSS — Hệ giao diện "Trang giấy & Kính lỏng 3D" (Học từ nclamvn/bai-giang)
+   ============================================================================ */
+:root {
+  --bg-page: #F3EFE6;
+  --bg-glass: rgba(250, 247, 240, 0.86);
+  --bg-glass-strong: rgba(252, 250, 245, 0.94);
+  --bg-ink: #1D1B16;
+  --bg-muted: #5A5548;
+  --bg-line: rgba(29, 27, 22, 0.14);
+  --accent-orange: #D9531E;
+  --accent-green: #1E7E48;
+  --accent-blue: #1D5B9B;
+  --accent-amber: #C87600;
+  --accent-red: #C9352B;
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Noto Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #141B29;
+  color: var(--bg-ink);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 3D Canvas Viewport */
+#bg3d-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  cursor: grab;
+}
+#bg3d-stage:active {
+  cursor: grabbing;
+}
+
+/* 3D Projected Callout Labels Layer */
+#bg3d-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.label-3d {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(29, 27, 22, 0.88);
+  color: #FAF7F0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+  font-family: var(--font-mono);
+}
+.label-3d:hover {
+  transform: translate(-50%, -105%) scale(1.06);
+  background: var(--accent-orange);
+  border-color: #FFF;
+}
+.label-3d::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px 5px 0;
+  border-style: solid;
+  border-color: rgba(29, 27, 22, 0.88) transparent transparent;
+}
+.label-3d.highlight {
+  background: var(--accent-orange);
+  color: #FFF;
+  border-color: #FFD166;
+}
+.label-3d.green {
+  background: rgba(30, 126, 72, 0.92);
+}
+.label-3d.blue {
+  background: rgba(29, 91, 155, 0.92);
+}
+
+/* Top Floating Bar */
+.hud-topbar {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  flex-wrap: wrap;
+}
+.hud-topbar > * {
+  pointer-events: auto;
+}
+
+.hud-pill {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-back {
+  text-decoration: none;
+  color: var(--bg-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 8px 15px;
+  transition: all 0.15s ease;
+}
+.hud-back:hover {
+  background: #FFF;
+  transform: translateY(-1px);
+}
+
+.hud-title-pill {
+  padding: 8px 18px;
+}
+.hud-title-pill .badge {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-orange);
+  color: #FFF;
+}
+.hud-title-pill h1 {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bg-ink);
+}
+
+/* Speed & View Controls (Top Right - like tools/robotics/kit) */
+.hud-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.speed-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 2px;
+}
+.speed-btn, .tool-btn {
+  border: none;
+  background: transparent;
+  color: var(--bg-ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.speed-btn:hover, .tool-btn:hover {
+  background: rgba(29, 27, 22, 0.08);
+}
+.speed-btn.active, .tool-btn.active {
+  background: var(--bg-ink);
+  color: #FAF7F0;
+}
+.tool-btn {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  font-family: var(--font-sans);
+  padding: 8px 14px;
+}
+
+/* Right Control Panel (Bảng Số & Tương Tác 3D) */
+.hud-right-panel {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  bottom: 20px;
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  z-index: 25;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hud-right-panel.collapsed {
+  transform: translateX(calc(100% + 24px));
+}
+
+.panel-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--bg-line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(243, 239, 230, 0.6);
+}
+.panel-header h2 {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  font-weight: 600;
+}
+.panel-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Bottom-Left Guided Tour Card (Thẻ Lời Giảng Từng Bước) */
+.hud-step-card {
+  position: fixed;
+  left: 16px;
+  bottom: 20px;
+  width: 520px;
+  max-width: calc(100vw - 430px);
+  z-index: 25;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  border-radius: 20px;
+  padding: 18px 20px;
+}
+@media (max-width: 920px) {
+  .hud-step-card {
+    max-width: calc(100vw - 32px);
+    width: calc(100vw - 32px);
+  }
+  .hud-right-panel {
+    top: auto;
+    height: 52vh;
+  }
+}
+
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.step-dot {
+  border: 1px solid var(--bg-line);
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--bg-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.step-dot.active {
+  background: var(--bg-ink);
+  color: #FFD166;
+  border-color: var(--bg-ink);
+}
+.step-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--bg-ink);
+}
+.step-desc {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #3A362E;
+  margin-bottom: 12px;
+}
+.step-question {
+  background: #FFF4E0;
+  border-left: 3.5px solid var(--accent-amber);
+  padding: 8px 12px;
+  border-radius: 0 8px 8px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #6B3E00;
+  margin-bottom: 12px;
+}
+.step-nav-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Click-to-Inspect Floating Card (Thẻ Soi Chi Tiết 3D - giống soi.js của bai-giang) */
+.inspect-card {
+  position: fixed;
+  top: 76px;
+  left: 16px;
+  width: 310px;
+  z-index: 28;
+  background: rgba(29, 27, 22, 0.94);
+  color: #FAF7F0;
+  border: 1.5px solid #FFD166;
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  display: none;
+  animation: popIn 0.18s ease;
+}
+.inspect-card.visible {
+  display: block;
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.94) translateY(-6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.inspect-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: #A8A296;
+  font-size: 18px;
+  cursor: pointer;
+}
+.inspect-tag {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #FFD166;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.inspect-name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.inspect-body {
+  font-size: 13px;
+  color: #D8D2C5;
+  line-height: 1.5;
+}
+.inspect-math {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #8CE0B0;
+}
+
+/* UI Controls inside Right Panel */
+.ctrl-group {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--bg-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ctrl-group-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--bg-muted);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ctrl-slider-row {
+  margin-bottom: 10px;
+}
+.ctrl-slider-row:last-child {
+  margin-bottom: 0;
+}
+.ctrl-slider-row label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.ctrl-slider-row label strong {
+  font-family: var(--font-mono);
+  color: var(--accent-orange);
+}
+.ctrl-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-orange);
+  cursor: pointer;
+}
+
+.math-readout {
+  background: #1D1B16;
+  color: #F3EFE6;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.math-readout .hi-yellow { color: #FFD166; font-weight: 700; }
+.math-readout .hi-green  { color: #8CE0B0; font-weight: 700; }
+.math-readout .hi-red    { color: #FF7A70; font-weight: 700; }
+.math-readout .hi-blue   { color: #7CC6FE; font-weight: 700; }
+
+.btn-3d {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--bg-line);
+  background: #FFF;
+  color: var(--bg-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--font-sans);
+}
+.btn-3d:hover {
+  border-color: var(--bg-ink);
+  transform: translateY(-1px);
+}
+.btn-3d.primary {
+  background: var(--bg-ink);
+  color: #FAF7F0;
+  border-color: var(--bg-ink);
+}
+.btn-3d.break-btn {
+  background: var(--accent-red);
+  color: #FFF;
+  border-color: var(--accent-red);
+  width: 100%;
+}
+.btn-3d.break-btn:hover {
+  background: #A8241B;
+}
+.btn-3d.green-btn {
+  background: var(--accent-green);
+  color: #FFF;
+  border-color: var(--accent-green);
+  width: 100%;
+}
+
+/* Hint helper on bottom center */
+.camera-hint {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  background: rgba(29, 27, 22, 0.72);
+  color: #E8E2D5;
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+@media (max-width: 1200px) {
+  .camera-hint { display: none; }
+}

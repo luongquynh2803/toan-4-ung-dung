@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Đại Hải Trình One Piece & Trạm Kỹ Sư Nhí — Toán Lớp 4 Ứng Dụng</title>
+  <style>
+    :root {
+      --bg-page: #F3EFE6;
+      --bg-card: #FAF7F0;
+      --bg-elev: #FFFFFF;
+      --bg-ink: #1D1B16;
+      --bg-muted: #5A5548;
+      --bg-line: #DDD6C7;
+      --accent-orange: #D9531E;
+      --accent-orange-soft: #FDECE6;
+      --accent-green: #1E7E48;
+      --accent-green-soft: #E6F5EC;
+      --accent-blue: #1D5B9B;
+      --accent-blue-soft: #E7F0FA;
+      --accent-red: #C9352B;
+      --accent-red-soft: #FDECEC;
+      --accent-amber: #C87600;
+      --accent-amber-soft: #FFF4E0;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'Noto Serif', Georgia, serif;
+      --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-page);
+      color: var(--bg-ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      padding-bottom: 80px;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Interactive 3D Hero Showcase */
+    .hero-3d-wrap {
+      margin-top: 24px;
+      background: #102036;
+      border-radius: 24px;
+      overflow: hidden;
+      position: relative;
+      height: 360px;
+      display: flex;
+      align-items: center;
+      border: 2px solid #D8CEBE;
+      box-shadow: 0 16px 40px rgba(29, 27, 22, 0.14);
+    }
+    #hero-canvas-holder {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #hero-canvas-holder:active {
+      cursor: grabbing;
+    }
+    .hero-overlay {
+      position: relative;
+      z-index: 5;
+      padding: 32px 36px;
+      max-width: 580px;
+      pointer-events: none;
+      color: #FAF7F0;
+      background: linear-gradient(90deg, rgba(14,26,44,0.92) 0%, rgba(14,26,44,0.68) 72%, rgba(14,26,44,0) 100%);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #1D1B16;
+      background: #FFD166;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+    .hero-overlay h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 3.4vw, 38px);
+      font-weight: 600;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+    .hero-overlay p {
+      font-size: 15px;
+      color: #D2DCE8;
+    }
+    .hero-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 16px;
+      z-index: 6;
+      background: rgba(29, 27, 22, 0.78);
+      color: #FFD166;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .sec-head {
+      margin: 36px 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .sec-head h2 {
+      font-family: var(--font-serif);
+      font-size: 25px;
+      font-weight: 600;
+    }
+    .sec-head p {
+      font-size: 14.5px;
+      color: var(--bg-muted);
+    }
+
+    .lessons-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .lessons-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @media (max-width: 960px) {
+      .lessons-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .lessons-grid, .lessons-grid.two-col { grid-template-columns: 1fr; }
+    }
+
+    .lesson-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--bg-line);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.18s ease;
+    }
+    .lesson-card:hover {
+      border-color: var(--bg-ink);
+      background: var(--bg-elev);
+      transform: translateY(-4px);
+      box-shadow: 0 14px 30px rgba(29, 27, 22, 0.1);
+    }
+    .lesson-card.onepiece-card {
+      border-color: #DFC99B;
+      background: linear-gradient(180deg, #FFFDF8 0%, #FAF5E8 100%);
+    }
+    .lesson-card.onepiece-card:hover {
+      border-color: var(--accent-red);
+    }
+
+    .lc-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .lc-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .lc-tag.red { background: var(--accent-red-soft); color: var(--accent-red); }
+    .lc-tag.orange { background: var(--accent-orange-soft); color: var(--accent-orange); }
+    .lc-tag.green { background: var(--accent-green-soft); color: var(--accent-green); }
+    .lc-tag.blue { background: var(--accent-blue-soft); color: var(--accent-blue); }
+    .lc-tag.amber { background: var(--accent-amber-soft); color: var(--accent-amber); }
+
+    .lesson-card h3 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      line-height: 1.32;
+    }
+    .lesson-card p {
+      font-size: 14.5px;
+      color: var(--bg-muted);
+      margin-bottom: 14px;
+    }
+    .lc-features {
+      list-style: none;
+      border-top: 1px solid var(--bg-line);
+      padding-top: 12px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lc-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-ink);
+      color: var(--bg-page);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+    .onepiece-card .lc-cta {
+      background: var(--accent-red);
+      color: #FFF;
+    }
+
+    .builder-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--bg-line);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid #C5BCAE;
+      background: var(--bg-elev);
+      font-size: 14.5px;
+      font-family: var(--font-sans);
+    }
+    .prompt-preview {
+      background: #1D1B16;
+      color: #F3EFE6;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      white-space: pre-wrap;
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+    .btn-copy {
+      background: var(--accent-orange);
+      color: #FFF;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Interactive 3D Hero Stage -->
+    <div class="hero-3d-wrap">
+      <div id="hero-canvas-holder"></div>
+      <div class="hero-overlay">
+        <div class="brand-kicker">✨ NÂNG CẤP TOÀN BỘ LÊN 3D WEBGL TRỰC QUAN (THREE.JS)</div>
+        <h1>Đại Hải Trình 3D One Piece & Trạm Kỹ Sư Nhí</h1>
+        <p>
+          Mỗi bài học giờ đây là một <strong>thế giới 3D toàn màn hình</strong>: Xoay camera 360° quanh tàu <em>Thousand Sunny</em>, bấm trực tiếp vào Luffy, Zoro, đại pháo 3D, tên lửa 3D để <strong>Soi chi tiết</strong>, tách rời bộ phận và bấm nút <strong>Thử phá 3D</strong>!
+        </p>
+      </div>
+      <div class="hero-hint">🖱️ Kéo chuột xoay thử tàu 3D Thousand Sunny ngay tại đây!</div>
+    </div>
+
+    <!-- SECTION 1: ONE PIECE 3D SERIES -->
+    <div class="sec-head">
+      <div>
+        <h2>🏴‍☠️ Tuyển Tập Mô Phỏng 3D Đại Hải Trình One Piece</h2>
+        <p>Xoay 360°, bấm soi chi tiết nhân vật 3D và thực nghiệm toán học trên boong tàu Thousand Sunny</p>
+      </div>
+    </div>
+
+    <div class="lessons-grid">
+      <a href="./bai-25-tong-hieu-onepiece/index.html" class="lesson-card onepiece-card">
+        <div>
+          <div class="lc-tags">
+            <span class="lc-tag red">3D WebGL · Bài 25</span>
+            <span class="lc-tag amber">Luffy 👒 · Zoro ⚔️ · Nami 🧭</span>
+          </div>
+          <h3>3D Tàu Thousand Sunny: Luffy & Zoro Chia Kho Báu (Tổng & Hiệu)</h3>
+          <p>
+            Quan sát 2 cột vàng 3D trên boong tàu! Bấm nút để khối vàng Hiệu bay tách ra ngoài hoặc đắp thêm khối vàng phát sáng cho Zoro.
+          </p>
+          <ul class="lc-features">
+            <li>🧊 <strong>Cắt/Ghép 3D:</strong> Khối vàng 3D tự động bay tách ra hoặc ghép vào cột của Zoro.</li>
+            <li>⚔️ <strong>Thử phá 3D:</strong> Xem Zoro vung kiếm chém đôi đồng vàng 3D khi Tổng chẵn mà Hiệu lẻ!</li>
+            <li>🔍 <strong>Soi chi tiết 3D:</strong> Bấm vào Luffy, Zoro hoặc cột vàng để camera bay lại gần.</li>
+          </ul>
+        </div>
+        <span class="lc-cta">Vào Cảnh 3D Bài 25 →</span>
+      </a>
+
+      <a href="./onepiece-goc-va-duong-thang/index.html" class="lesson-card onepiece-card">
+        <div>
+          <div class="lc-tags">
+            <span class="lc-tag blue">3D WebGL · Góc & Đường thẳng</span>
+            <span class="lc-tag green">Usopp 🎯 · Franky 🛠️</span>
+          </div>
+          <h3>3D Đại Pháo Gaon Cannon & Xưởng Tàu Franky: Góc Nhọn, Vuông, Tù, Bẹt</h3>
+          <p>
+            Xoay nòng đại pháo 3D trên mũi tàu Sunny, bấm <strong>Khai hỏa</strong> để xem viên đạn lửa 3D bay theo quỹ đạo parabol vượt biển bắn trúng tàu địch!
+          </p>
+          <ul class="lc-features">
+            <li>🔥 <strong>Đường đạn 3D:</strong> Bay xa nhất ở góc nhọn 45°, rơi trúng đầu ở góc vuông 90°!</li>
+            <li>🛠️ <strong>Thử phá 3D:</strong> Làm nghiêng cột buồm 3D và làm lệch 2 thanh ray cắt nhau.</li>
+            <li>🎥 <strong>Camera 360°:</strong> Xoay quanh cả 2 chiến hạm trên mặt biển 3D gợn sóng.</li>
+          </ul>
+        </div>
+        <span class="lc-cta">Vào Cảnh 3D Hải Chiến →</span>
+      </a>
+
+      <a href="./onepiece-trung-binh-cong-thong-ke/index.html" class="lesson-card onepiece-card">
+        <div>
+          <div class="lc-tags">
+            <span class="lc-tag amber">3D WebGL · Trung bình cộng</span>
+            <span class="lc-tag red">Sanji 🍖 · Luffy 👒 · Nami 🛒</span>
+          </div>
+          <h3>3D Bàn Tiệc Của Sanji & Nami: San Bằng Cột Đùi Thịt & Mua Cola</h3>
+          <p>
+            Trên bàn tiệc 3D là 4 cột đùi thịt nướng kèm tấm kính Lazer Vàng biểu diễn <strong>Số trung bình cộng</strong> và 2 kiện Cola 3D của Franky.
+          </p>
+          <ul class="lc-features">
+            <li>⚖️ <strong>San bằng 3D:</strong> Các cột đùi thịt 3D tự động co giãn về đúng mặt phẳng Trung bình cộng.</li>
+            <li>💥 <strong>Thử phá 3D:</strong> Khi cột thịt của Luffy cao vọt lên 26 đùi, chia đều theo TBC làm Luffy đói!</li>
+            <li>🛒 <strong>Soi kiện Cola 3D:</strong> Bấm vào lốc 4 bình và thùng 6 bình để Rút về đơn vị.</li>
+          </ul>
+        </div>
+        <span class="lc-cta">Vào Cảnh 3D Bàn Tiệc →</span>
+      </a>
+    </div>
+
+    <!-- SECTION 2: ENGINEERING 3D SERIES -->
+    <div class="sec-head">
+      <div>
+        <h2>🚀 Tuyển Tập Mô Phỏng 3D Trạm Kỹ Sư: Tên Lửa, Xe Tải Lego & Sân Bóng</h2>
+        <p>Tách rời từng tầng tên lửa 3D, điều phối xe tải Lego 3D và tách lớp hàng rào Chu vi khỏi mặt cỏ Diện tích 3D</p>
+      </div>
+    </div>
+
+    <div class="lessons-grid two-col">
+      <a href="./bai-24-giao-hoan-ket-hop/index.html" class="lesson-card">
+        <div>
+          <div class="lc-tags">
+            <span class="lc-tag orange">3D WebGL · Bài 24 Toán 4</span>
+            <span class="lc-tag blue">Tên lửa 3D 🚀 · Xe tải Lego 3D 🚛</span>
+          </div>
+          <h3>3D Trạm Phóng Tên Lửa & Đội Xe Tải Lego: Giao Hoán & Kết Hợp</h3>
+          <p>
+            Xem các khối gạch Lego 3D bay từ bãi tập kết xếp khít lên 3 chiếc Xe tải 3D thành từng cặp tròn 1.000 kg, và thử lắp ngược 3 tầng tên lửa đẩy!
+          </p>
+          <ul class="lc-features">
+            <li>🚛 <strong>Đóng thùng 3D:</strong> Các khối Lego 3D tự động bay ghép cặp (340+660) và (185+815) lên xe tải.</li>
+            <li>🧩 <strong>Tách rời 3D:</strong> Nút tách rời 3 tầng tên lửa lơ lửng trong không gian để soi khối lượng.</li>
+            <li>💥 <strong>Thử phá Phóng 3D:</strong> Đặt mũi nhọn xuống đáy rồi bấm Phóng xem tên lửa 3D đổ nhào!</li>
+          </ul>
+        </div>
+        <span class="lc-cta">Vào Cảnh 3D Bệ Phóng →</span>
+      </a>
+
+      <a href="./hinh-hoc-san-bong-lego/index.html" class="lesson-card">
+        <div>
+          <div class="lc-tags">
+            <span class="lc-tag green">3D WebGL · Chu vi & Diện tích</span>
+            <span class="lc-tag orange">Sân bóng 3D ⚽ · Băng Mũ Rơm</span>
+          </div>
+          <h3>3D Sân Bóng Đá & Tam Giác Tiki-Taka: Chu Vi, Diện Tích HCN, Vuông & Tam Giác</h3>
+          <p>
+            Bấm nút <strong>"🧩 Tách Hàng Rào 3D"</strong> để nhấc riêng vòng rào Chu vi màu cam bay lên khỏi mặt thảm cỏ Diện tích 3D bên dưới!
+          </p>
+          <ul class="lc-features">
+            <li>🧩 <strong>Tách lớp 3D:</strong> Tách rời Hàng rào (Chu vi m) và các ô thảm cỏ 1m² (Diện tích m²).</li>
+            <li>⚽ <strong>Bóng lăn 3D:</strong> Luffy, Zoro, Sanji chuyền bóng 3D chạy quanh tam giác trên mặt sân.</li>
+            <li>💥 <strong>Thử phá 24m rào:</strong> Biến đổi sân 3D từ hẹp dài 11×1m (11m²) sang Hình vuông 6×6m (36m²)!</li>
+          </ul>
+        </div>
+        <span class="lc-cta">Vào Cảnh 3D Sân Bóng →</span>
+      </a>
+    </div>
+
+    <!-- Built-in Prompt Builder for Dad -->
+    <div class="sec-head">
+      <div>
+        <h2>🛠️ Công Cụ Dành Cho Bố: Tạo Tiếp Bài 3D Mới Cùng AI</h2>
+        <p>Chọn bài học tiếp theo trên lớp của con để sinh câu lệnh dựng thế giới 3D mới</p>
+      </div>
+    </div>
+
+    <div class="builder-card">
+      <div class="form-grid">
+        <div class="field">
+          <label for="sel-lesson">1. Chọn bài học tiếp theo trong SGK Toán 4:</label>
+          <select id="sel-lesson" onchange="updatePromptPreview()">
+            <option value="Chủ đề Phép nhân: Tính chất giao hoán, kết hợp của phép nhân & Nhân một số với một tổng|a × (b + c) = a × b + a × c; mô phỏng ghép khối gạch Lego 3D">Phép nhân: Nhân một số với một tổng / hiệu (Khối Lego 3D)</option>
+            <option value="Bài 30 & 31: Hình bình hành và Hình thoi|Đặc điểm các cặp cạnh đối diện song song, bằng nhau; cơ cấu nâng thủy lực 3D">Bài 30–31: Hình bình hành & Hình thoi 3D</option>
+            <option value="Chủ đề Phân số: Khái niệm Phân số, Rút gọn & Quy đồng phân số|Cắt bánh Pizza / Trái Ác Quỷ 3D thành các phần bằng nhau">Chủ đề Phân số: Cắt Trái Ác Quỷ & Bánh 3D</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sel-theme">2. Chọn thế giới 3D con muốn đồng hành:</label>
+          <select id="sel-theme" onchange="updatePromptPreview()">
+            <option value="One Piece 3D (Luffy, Zoro, Sanji, Nami, Usopp, Franky trên tàu Thousand Sunny)">🏴‍☠️ Băng Mũ Rơm One Piece 3D</option>
+            <option value="Kết hợp One Piece 3D 🏴‍☠️ + Lắp ráp Lego 3D 🧱 + Tên lửa 3D 🚀">🌟 Kết hợp One Piece + Lego + Tên lửa 3D</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="prompt-preview" id="prompt-box"></div>
+      <button class="btn-copy" onclick="copyPrompt()" id="copy-btn">📋 Sao chép câu lệnh gửi cho AI</button>
+    </div>
+  </div>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./vendor/bg3d-kit.js"></script>
+  <script>
+    // Render live interactive 3D Thousand Sunny showcase in the Hero Banner
+    (function initHero3D() {
+      const holder = document.getElementById('hero-canvas-holder');
+      const w = holder.clientWidth || 1080;
+      const h = holder.clientHeight || 360;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x102036);
+      scene.fog = new THREE.FogExp2(0x102036, 0.012);
+
+      const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 200);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      holder.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xFFFDF8, 0x283845, 0.85));
+      const sun = new THREE.DirectionalLight(0xFFF3D6, 1.2);
+      sun.position.set(18, 28, 16);
+      sun.castShadow = true;
+      scene.add(sun);
+
+      const ocean = BG3D.models.createOcean(140, 36);
+      scene.add(ocean);
+
+      const shipGroup = new THREE.Group();
+      shipGroup.position.set(4.5, 0, 0);
+      const sunny = BG3D.models.createThousandSunny();
+      shipGroup.add(sunny);
+
+      const luffy = BG3D.models.createCharacter('luffy');
+      luffy.position.set(4.2, 3.72, 0);
+      luffy.rotation.y = 0.8;
+      shipGroup.add(luffy);
+
+      const zoro = BG3D.models.createCharacter('zoro');
+      zoro.position.set(-1.5, 3.72, 1.8);
+      zoro.rotation.y = 0.4;
+      shipGroup.add(zoro);
+
+      scene.add(shipGroup);
+
+      let theta = 0.65;
+      let dragging = false;
+      let lastX = 0;
+
+      holder.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        theta -= (e.clientX - lastX) * 0.008;
+        lastX = e.clientX;
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+
+      window.addEventListener('resize', () => {
+        const nw = holder.clientWidth;
+        const nh = holder.clientHeight;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      });
+
+      let start = performance.now();
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const t = (now - start) / 1000;
+        if (!dragging) theta += 0.003;
+        BG3D.models.updateOcean(ocean, t);
+        shipGroup.position.y = Math.sin(t * 1.5) * 0.18;
+        shipGroup.rotation.z = Math.sin(t * 1.1) * 0.02;
+
+        camera.position.set(
+          4.5 + 21 * Math.sin(theta),
+          8.5,
+          21 * Math.cos(theta)
+        );
+        camera.lookAt(1.5, 5.2, 0);
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(loop);
+    })();
+
+    function updatePromptPreview() {
+      const raw = document.getElementById('sel-lesson').value.split('|');
+      const lessonName = raw[0];
+      const mathCore = raw[1];
+      const theme = document.getElementById('sel-theme').value;
+
+      const text =
+`Hãy dùng bộ máy 3D (vendor/three.min.js và vendor/bg3d-kit.js) trong /Users/leekuan/toan-4-ung-dung/ để dựng thêm 1 bài học 3D WebGL toàn màn hình mới cho con trai tôi (Lớp 4):
+
+1. Bài học trong SGK Toán 4 (NXB Giáo dục VN): ${lessonName}
+2. Kiến thức toán cốt lõi: ${mathCore}
+3. Thế giới 3D & Nhân vật: ${theme}
+
+Yêu cầu:
+- Dựng cảnh 3D tương tác toàn màn hình (xoay 360°, bấm vào vật thể 3D để Soi chi tiết, có dải Bước dẫn dắt tự chuyển góc máy, và có chế độ "Thử phá 3D").
+- Tạo file tại /Users/leekuan/toan-4-ung-dung/<ten-bai>/index.html và thêm vào trang chủ index.html.`;
+
+      document.getElementById('prompt-box').textContent = text;
+    }
+
+    function copyPrompt() {
+      const txt = document.getElementById('prompt-box').textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = '✅ Đã sao chép! Bố chỉ cần dán vào khung chat AI';
+        setTimeout(() => {
+          btn.textContent = '📋 Sao chép câu lệnh gửi cho AI';
+        }, 2500);
+      });
+    }
+
+    updatePromptPreview();
+  </script>
+</body>
+</html>

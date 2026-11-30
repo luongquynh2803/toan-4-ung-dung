@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Sân Bóng Đá & Bãi Đỗ Xe Lego: Chu Vi, Diện Tích HCN/HV & Chu Vi Tam Giác</title>
+  <link rel="stylesheet" href="../vendor/bg3d-kit.css" />
+</head>
+<body>
+
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <header class="hud-topbar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="../index.html" class="hud-pill hud-back">← Về Trạm Kỹ Sư Nhí</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge" style="background:var(--accent-green);">3D · Chu vi & Diện tích</span>
+        <h1>⚽ Sân Bóng Đá 3D & Băng Mũ Rơm: Chu Vi, Diện Tích HCN, Hình Vuông & Tam Giác</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <div class="speed-group">
+        <button class="speed-btn" data-speed="0" onclick="_bg3dApp.setSpeed(0)">⏸</button>
+        <button class="speed-btn" data-speed="0.5" onclick="_bg3dApp.setSpeed(0.5)">0.5×</button>
+        <button class="speed-btn active" data-speed="1" onclick="_bg3dApp.setSpeed(1)">1×</button>
+        <button class="speed-btn" data-speed="2" onclick="_bg3dApp.setSpeed(2)">2×</button>
+      </div>
+      <button class="tool-btn" id="btn-separate" onclick="toggleSeparateFence()">🧩 Tách Hàng Rào 3D</button>
+      <button class="tool-btn" onclick="_bg3dApp.resetCamera()">🎥 Góc toàn cảnh</button>
+      <button class="tool-btn" onclick="toggleRightPanel()">📋 Bảng điều khiển</button>
+    </div>
+  </header>
+
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="_bg3dApp.closeInspect()">×</button>
+    <div class="inspect-tag" id="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div class="inspect-name" id="inspect-name"></div>
+    <div class="inspect-body" id="inspect-body"></div>
+    <div class="inspect-math" id="inspect-math"></div>
+  </aside>
+
+  <section class="hud-step-card">
+    <div class="step-dots" id="hud-step-dots"></div>
+    <div class="step-title" id="hud-step-title"></div>
+    <div class="step-desc" id="hud-step-desc"></div>
+    <div class="step-question" id="hud-step-question"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="_bg3dApp.prevStep()">← Bước trước</button>
+      <span style="font-size:12px; color:var(--bg-muted);">💡 Bấm vào Hàng rào 3D, Mặt cỏ 3D hoặc Cầu thủ để soi</span>
+      <button class="btn-3d primary" onclick="_bg3dApp.nextStep()">Bước tiếp theo →</button>
+    </div>
+  </section>
+
+  <aside class="hud-right-panel" id="right-panel">
+    <div class="panel-header">
+      <h2>⚽ Bàn Điều Khiển Sân Bóng 3D</h2>
+      <span style="font-size:12px; font-weight:700; color:var(--accent-green);">Chu vi & Diện tích</span>
+    </div>
+    <div class="panel-body">
+      <div class="ctrl-group">
+        <div class="ctrl-group-title"><span>1. Kích Thước Sân 3D (HCN & Hình Vuông)</span></div>
+        <div class="ctrl-slider-row">
+          <label><span>📏 Chiều dài a:</span> <strong id="val-a">10 m</strong></label>
+          <input type="range" id="sl-a" min="4" max="12" step="1" value="10" oninput="onPitchChange()" />
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>📐 Chiều rộng b:</span> <strong id="val-b">6 m</strong></label>
+          <input type="range" id="sl-b" min="1" max="10" step="1" value="6" oninput="onPitchChange()" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
+          <button class="btn-3d" onclick="setPitchSize(10, 6)">▭ HCN (10×6m)</button>
+          <button class="btn-3d" onclick="setPitchSize(8, 8)">⬜ Vuông (8×8m)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-group-title"><span>2. Tam Giác Chuyền Bóng 3D (Luffy · Zoro · Sanji)</span></div>
+        <div class="ctrl-slider-row">
+          <label><span>⚔️ Vị trí Zoro (Cạnh tam giác):</span> <strong id="val-zoro">Cân (5-5-8m)</strong></label>
+          <input type="range" id="sl-zoro" min="0" max="2" step="1" value="0" oninput="onTriangleModeChange()" />
+        </div>
+      </div>
+
+      <div class="ctrl-group" style="border-color:rgba(201,53,43,0.35); background:#FFF5F5;">
+        <div class="ctrl-group-title" style="color:var(--accent-red);">
+          <span>💥 3. Thử Phá 3D: Nghịch Lý Cùng Chu Vi 24m!</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button class="btn-3d break-btn" onclick="setPitchSize(11, 1)">
+            💥 Quây hẹp 11m × 1m (P = 24m, S chỉ có 11 m²!)
+          </button>
+          <button class="btn-3d green-btn" onclick="setPitchSize(6, 6)">
+            🏆 Quây Hình Vuông 6m × 6m (P = 24m, S = 36 m²!)
+          </button>
+        </div>
+      </div>
+
+      <div class="math-readout" id="live-pitch-math"></div>
+    </div>
+  </aside>
+
+  <div class="camera-hint">🖱️ Kéo chuột để xoay 360° quanh Sân Bóng Đá 3D · Bấm "🧩 Tách Hàng Rào 3D" để thấy rõ Chu vi khác Diện tích thế nào!</div>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-kit.js"></script>
+  <script>
+    function toggleRightPanel() {
+      document.getElementById('right-panel').classList.toggle('collapsed');
+    }
+
+    let pitchA = 10;
+    let pitchB = 6;
+    let separateFence = false;
+    let triPresetIdx = 0; // 0: 5-5-8 isosceles, 1: 6-10-8 right, 2: 4-4-8 collinear
+
+    let pitchRoot, tilesGroup, fenceGroup, triGroup, ballMesh;
+    let pLuffy, pZoro, pSanji;
+    let triPts = [
+      new THREE.Vector3(-4, 0.3, 2),
+      new THREE.Vector3(0, 0.3, -1),
+      new THREE.Vector3(4, 0.3, 2)
+    ];
+
+    const STEPS = [
+      {
+        title: 'Bước 1: Sân Bóng Đá 3D — Phân Biệt Chu Vi (Hàng Rào) & Diện Tích (Mặt Cỏ)',
+        desc: 'Mặt sân bên trong được ghép từ các ô thảm cỏ 3D kích thước 1m × 1m (1 m²) — đó là DIỆN TÍCH (S = a × b). Còn vòng hàng rào màu cam bao quanh mép ngoài chính là CHU VI (P = (a + b) × 2).',
+        question: 'Nếu bấm nút "🧩 Tách Hàng Rào 3D", phần bay lên cao là Chu vi hay Diện tích?',
+        camera: { theta: 0.45, phi: 0.92, radius: 22, target: [0, 1, 0] },
+        onEnter: () => { separateFence = false; setPitchSize(10, 6); }
+      },
+      {
+        title: 'Bước 2: Tách Rời Hàng Rào Chu Vi 3D Khỏi Mặt Cỏ Diện Tích 3D!',
+        desc: 'Vòng hàng rào màu cam đang bay lơ lửng phía trên mặt sân! Con thấy rõ: Chu vi là độ dài đường viền bao quanh (đơn vị m), còn Diện tích là toàn bộ số ô vuông mặt cỏ bên dưới (đơn vị m²).',
+        question: 'Với sân 10m × 6m, cần bao nhiêu mét rào (Chu vi) và bao nhiêu ô cỏ 1 m² (Diện tích)?',
+        camera: { theta: 0.65, phi: 1.02, radius: 21, target: [0, 2, 0] },
+        onEnter: () => { separateFence = true; setPitchSize(10, 6); }
+      },
+      {
+        title: 'Bước 3: Chu Vi Tam Giác Đường Chuyền 3D (Luffy · Zoro · Sanji)',
+        desc: 'Trên mặt sân, Luffy, Zoro và Sanji chuyền quả bóng 3D chạy vòng quanh tam giác màu vàng. Tổng quãng đường quả bóng lăn hết 1 vòng qua 3 người chính là Chu vi hình tam giác (P = a + b + c)!',
+        question: 'Tam giác cân có 3 cạnh 5m, 5m và 8m thì chu vi bằng bao nhiêu mét?',
+        camera: { theta: 0.1, phi: 0.82, radius: 18, target: [0, 1, 0] },
+        onEnter: () => { separateFence = false; setPitchSize(10, 6); document.getElementById('sl-zoro').value = 0; onTriangleModeChange(); }
+      },
+      {
+        title: 'Bước 4 (Thử Phá 3D): Nghịch Lý Cùng Chu Vi 24m (11×1m so với Hình Vuông 6×6m)! 💥',
+        desc: 'Nhìn sân bóng bị ép dẹt thành 11m × 1m kìa! Dù vẫn tốn đúng 24m hàng rào (Chu vi = 24m), nhưng mặt cỏ bên trong chỉ còn 11 ô vuông (11 m²). Hãy bấm nút xanh bên phải để biến thành Hình vuông 6m × 6m (36 m²)!',
+        question: 'Với cùng 24m hàng rào, quây thành hình gì sẽ cho diện tích mặt sân lớn gấp hơn 3 lần?',
+        camera: { theta: 0.35, phi: 0.88, radius: 22, target: [0, 1, 0] },
+        onEnter: () => { separateFence = false; setPitchSize(11, 1); }
+      }
+    ];
+
+    const app = BG3D.createApp({
+      skyColor: 0x10251C,
+      fogDensity: 0.007,
+      initialTheta: 0.45,
+      initialPhi: 0.92,
+      initialRadius: 22,
+      initialTarget: new THREE.Vector3(0, 1, 0),
+      steps: STEPS,
+      onAnimate(dt, time) {
+        if (fenceGroup) {
+          const targetFenceY = separateFence ? 3.2 : 0;
+          fenceGroup.position.y += (targetFenceY - fenceGroup.position.y) * 0.12;
+        }
+
+        // Animate 3D soccer ball rolling around the triangle (Luffy -> Zoro -> Sanji -> Luffy)
+        if (ballMesh && triPts.length === 3) {
+          const cycle = (time * 0.75) % 3;
+          const seg = Math.floor(cycle);
+          const frac = cycle - seg;
+          const p1 = triPts[seg];
+          const p2 = triPts[(seg + 1) % 3];
+          ballMesh.position.lerpVectors(p1, p2, frac);
+          ballMesh.position.y = 0.42;
+          ballMesh.rotation.x += dt * 6;
+          ballMesh.rotation.z += dt * 4;
+        }
+      }
+    });
+
+    function initScene() {
+      const scene = app.scene;
+
+      // Stadium outer floor
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 160),
+        BG3D.models.mat(0x162920, { roughness: 0.9 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.05;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      pitchRoot = new THREE.Group();
+      scene.add(pitchRoot);
+
+      tilesGroup = new THREE.Group();
+      fenceGroup = new THREE.Group();
+      triGroup = new THREE.Group();
+      pitchRoot.add(tilesGroup, fenceGroup, triGroup);
+
+      // 3 Characters on pitch
+      pLuffy = BG3D.models.createCharacter('luffy');
+      pLuffy.scale.setScalar(0.55);
+      pZoro = BG3D.models.createCharacter('zoro');
+      pZoro.scale.setScalar(0.55);
+      pSanji = BG3D.models.createCharacter('sanji');
+      pSanji.scale.setScalar(0.55);
+      pitchRoot.add(pLuffy, pZoro, pSanji);
+
+      // 3D Soccer Ball
+      ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 16, 16),
+        BG3D.models.mat(0xFFFFFF, { roughness: 0.25 })
+      );
+      ballMesh.castShadow = true;
+      pitchRoot.add(ballMesh);
+
+      app.tagPickable(fenceGroup, {
+        tag: 'CHU VI SÂN BÓNG 3D (P)',
+        name: '🟧 Hàng Rào Bao Quanh Sân',
+        desc: 'Tổng độ dài 4 cạnh hàng rào bao quanh mép ngoài sân chính là CHU VI. Đơn vị đo là mét dài (m).',
+        getMath: () => {
+          const P = (pitchA + pitchB) * 2;
+          return pitchA === pitchB
+            ? `Hình vuông: P = ${pitchA} × 4 = <strong>${P} m</strong>`
+            : `Hình chữ nhật: P = (${pitchA} + ${pitchB}) × 2 = <strong>${P} m</strong>`;
+        },
+        focusTarget: [0, 2, 0],
+        focusRadius: 20
+      });
+
+      app.tagPickable(tilesGroup, {
+        tag: 'DIỆN TÍCH MẶT SÂN 3D (S)',
+        name: '🟩 Các Ô Thảm Cỏ 1 m²',
+        desc: 'Số lượng ô vuông 1m × 1m phủ kín mặt sân bên trong chính là DIỆN TÍCH. Đơn vị đo là mét vuông (m²).',
+        getMath: () => {
+          const S = pitchA * pitchB;
+          return `Diện tích S = ${pitchA} × ${pitchB} = <strong>${S} m²</strong> (= ${S * 100} dm²)`;
+        },
+        focusTarget: [0, 0.5, 0],
+        focusRadius: 18
+      });
+
+      app.addLabel({
+        styleClass: 'highlight',
+        getPos: () => [0, (separateFence ? 3.2 : 0) + 1.4, -pitchB / 2 - 0.4],
+        html: '',
+        onClick: () => app.openInspect(fenceGroup.userData.pickMeta)
+      });
+
+      app.addLabel({
+        styleClass: 'green',
+        getPos: () => [0, 0.5, pitchB / 2 + 0.6],
+        html: '',
+        onClick: () => app.openInspect(tilesGroup.userData.pickMeta)
+      });
+
+      app.addLabel({
+        styleClass: 'blue',
+        getPos: () => [triPts[1].x, 2.3, triPts[1].z],
+        html: ''
+      });
+
+      rebuildPitch3D();
+    }
+
+    function toggleSeparateFence() {
+      separateFence = !separateFence;
+      document.getElementById('btn-separate').classList.toggle('active', separateFence);
+    }
+
+    function setPitchSize(a, b) {
+      document.getElementById('sl-a').value = a;
+      document.getElementById('sl-b').value = b;
+      onPitchChange();
+    }
+
+    function onPitchChange() {
+      pitchA = parseInt(document.getElementById('sl-a').value, 10);
+      pitchB = parseInt(document.getElementById('sl-b').value, 10);
+      document.getElementById('val-a').textContent = pitchA + ' m';
+      document.getElementById('val-b').textContent = pitchB + ' m';
+      rebuildPitch3D();
+    }
+
+    function onTriangleModeChange() {
+      triPresetIdx = parseInt(document.getElementById('sl-zoro').value, 10);
+      rebuildPitch3D();
+    }
+
+    function rebuildPitch3D() {
+      // Clear previous tiles & fences
+      while (tilesGroup.children.length) tilesGroup.remove(tilesGroup.children[0]);
+      while (fenceGroup.children.length) fenceGroup.remove(fenceGroup.children[0]);
+      while (triGroup.children.length) triGroup.remove(triGroup.children[0]);
+
+      // 1. Build pitchA x pitchB 3D turf tiles (each 1m x 1m)
+      const tileGeo = new THREE.BoxGeometry(0.94, 0.22, 0.94);
+      const matLight = BG3D.models.mat(0x2D9348, { roughness: 0.6 });
+      const matDark  = BG3D.models.mat(0x237539, { roughness: 0.6 });
+
+      const startX = -pitchA / 2 + 0.5;
+      const startZ = -pitchB / 2 + 0.5;
+
+      for (let ix = 0; ix < pitchA; ix++) {
+        for (let iz = 0; iz < pitchB; iz++) {
+          const tile = new THREE.Mesh(tileGeo, (ix + iz) % 2 === 0 ? matLight : matDark);
+          tile.position.set(startX + ix, 0.11, startZ + iz);
+          tile.receiveShadow = true;
+          tilesGroup.add(tile);
+        }
+      }
+
+      // 2. Build 3D Perimeter Fence Segments around the border
+      const fenceMat = BG3D.models.mat(0xFF7A00, { roughness: 0.3, metalness: 0.3 });
+      const postGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.95, 10);
+      const railGeoH = new THREE.BoxGeometry(pitchA, 0.14, 0.12);
+      const railGeoV = new THREE.BoxGeometry(0.12, 0.14, pitchB);
+
+      // Top & Bottom rails
+      const topRail = new THREE.Mesh(railGeoH, fenceMat);
+      topRail.position.set(0, 0.65, -pitchB / 2);
+      const botRail = new THREE.Mesh(railGeoH, fenceMat);
+      botRail.position.set(0, 0.65, pitchB / 2);
+      // Left & Right rails
+      const leftRail = new THREE.Mesh(railGeoV, fenceMat);
+      leftRail.position.set(-pitchA / 2, 0.65, 0);
+      const rightRail = new THREE.Mesh(railGeoV, fenceMat);
+      rightRail.position.set(pitchA / 2, 0.65, 0);
+      fenceGroup.add(topRail, botRail, leftRail, rightRail);
+
+      // 1-meter posts along perimeter
+      for (let ix = 0; ix <= pitchA; ix++) {
+        const p1 = new THREE.Mesh(postGeo, fenceMat);
+        p1.position.set(-pitchA / 2 + ix, 0.48, -pitchB / 2);
+        const p2 = new THREE.Mesh(postGeo, fenceMat);
+        p2.position.set(-pitchA / 2 + ix, 0.48, pitchB / 2);
+        fenceGroup.add(p1, p2);
+      }
+      for (let iz = 1; iz < pitchB; iz++) {
+        const p1 = new THREE.Mesh(postGeo, fenceMat);
+        p1.position.set(-pitchA / 2, 0.48, -pitchB / 2 + iz);
+        const p2 = new THREE.Mesh(postGeo, fenceMat);
+        p2.position.set(pitchA / 2, 0.48, -pitchB / 2 + iz);
+        fenceGroup.add(p1, p2);
+      }
+
+      // 3. Position 3 Players & Passing Triangle
+      // Base c = 4m (scaled inside pitch) or exact math display:
+      let mathSides = [5, 5, 8];
+      let triLabel = 'Cân (5m - 5m - 8m)';
+      if (triPresetIdx === 0) {
+        triPts = [
+          new THREE.Vector3(-2.5, 0.22, 1.2),
+          new THREE.Vector3(0, 0.22, -1.3),
+          new THREE.Vector3(2.5, 0.22, 1.2)
+        ];
+        mathSides = [5, 5, 8];
+        triLabel = 'Tam giác Cân (5m, 5m, 8m)';
+      } else if (triPresetIdx === 1) {
+        triPts = [
+          new THREE.Vector3(-2.5, 0.22, 1.2),
+          new THREE.Vector3(-2.5, 0.22, -1.4),
+          new THREE.Vector3(2.5, 0.22, 1.2)
+        ];
+        mathSides = [6, 10, 8];
+        triLabel = 'Tam giác Vuông (6m, 10m, 8m)';
+      } else {
+        triPts = [
+          new THREE.Vector3(-2.5, 0.22, 0),
+          new THREE.Vector3(0, 0.22, 0),
+          new THREE.Vector3(2.5, 0.22, 0)
+        ];
+        mathSides = [4, 4, 8];
+        triLabel = '💥 Thẳng hàng (4m + 4m = 8m)';
+      }
+      document.getElementById('val-zoro').textContent = triLabel;
+
+      pLuffy.position.copy(triPts[0]);
+      pZoro.position.copy(triPts[1]);
+      pSanji.position.copy(triPts[2]);
+
+      const closedPts = [...triPts, triPts[0].clone()];
+      const curve = new THREE.CatmullRomCurve3(closedPts, false, 'catmullrom', 0.01);
+      const triTube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, 0.07, 8, false),
+        new THREE.MeshBasicMaterial({ color: triPresetIdx === 2 ? 0xFF7A70 : 0xFFD166 })
+      );
+      triTube.position.y = 0.1;
+      triGroup.add(triTube);
+
+      // Update Labels & Math Box
+      const P = (pitchA + pitchB) * 2;
+      const S = pitchA * pitchB;
+      const triP = mathSides[0] + mathSides[1] + mathSides[2];
+
+      const domLabels = document.querySelectorAll('.label-3d');
+      if (domLabels.length >= 3) {
+        domLabels[0].innerHTML = `🟧 Chu vi (Hàng rào): P = ${P} m`;
+        domLabels[1].innerHTML = `🟩 Diện tích (Cỏ): S = ${S} m² (${S} ô)`;
+        domLabels[2].innerHTML = triPresetIdx === 2
+          ? `💥 3 người thẳng hàng (Không tạo tam giác!)`
+          : `📐 Chu vi Tam giác: ${mathSides.join(' + ')} = ${triP} m`;
+      }
+
+      document.getElementById('live-pitch-math').innerHTML = `
+        <div class="hi-yellow">⚽ 1. SÂN BÓNG 3D (${pitchA === pitchB ? 'HÌNH VUÔNG' : 'HÌNH CHỮ NHẬT'}):</div>
+        • <strong>Chu vi (Mua hàng rào cam):</strong><br/>
+        &nbsp;&nbsp;${pitchA === pitchB ? `${pitchA} × 4` : `(${pitchA} + ${pitchB}) × 2`} = <span class="hi-yellow">${P} m</span><br/>
+        • <strong>Diện tích (Mua ô thảm cỏ 1m²):</strong><br/>
+        &nbsp;&nbsp;${pitchA} × ${pitchB} = <span class="hi-green">${S} m²</span> (= ${S * 100} dm²)<br/>
+        <hr style="border:none; border-top:1px dashed #444; margin:8px 0;"/>
+        <div class="hi-blue">📐 2. TAM GIÁC CHUYỀN BÓNG 3D:</div>
+        • Ba cạnh: a = ${mathSides[0]}m, b = ${mathSides[1]}m, c = ${mathSides[2]}m<br/>
+        • Chu vi P = a + b + c = <span class="hi-green">${triP} m</span>
+      `;
+    }
+
+    initScene();
+  </script>
+</body>
+</html>

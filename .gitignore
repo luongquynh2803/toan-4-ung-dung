@@ -1,0 +1,12 @@
+# Khóa API — không bao giờ đưa lên GitHub
+*.env
+**/.env
+google.env
+**/google.env
+
+# Ảnh chụp sách giáo khoa và bài làm của bé — bản quyền + dữ liệu cá nhân
+toanlop1-ungdung/image-ky1/
+
+# Hệ điều hành
+.DS_Store
+**/.DS_Store

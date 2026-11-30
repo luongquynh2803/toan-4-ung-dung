@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Trạm Hải Tặc & Siêu Anh Hùng Nhí 3D — Toán Lớp 1 Ứng Dụng (iPad Pro M4 & MacBook)</title>
+  <link rel="stylesheet" href="vendor/bg3d-lop1-kit.css?v=20261122-1" />
+  <style>
+    .hub-drawer {
+      position: fixed;
+      top: auto;
+      left: 50%;
+      right: auto;
+      bottom: 10px;
+      transform: translateX(-50%);
+      width: min(1160px, calc(100vw - 20px));
+      max-width: calc(100vw - 20px);
+      z-index: 25;
+      background: rgba(254, 252, 247, 0.88);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 2px solid #FFD166;
+      border-radius: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+    }
+    .hub-body {
+      padding: 10px 14px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(235px, 1fr);
+      gap: 10px;
+    }
+    .lesson-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: var(--bg-ink);
+      background: #FFFFFF;
+      border: 2px solid rgba(27, 25, 21, 0.14);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 3px 0 rgba(27, 25, 21, 0.1);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .lesson-card:active, .lesson-card:hover {
+      transform: translateY(-2px);
+      border-color: #E85D1A;
+    }
+    .codex-card {
+      color: #FFF2D3;
+      background: #243B4C;
+      border-color: #E9BE71;
+    }
+    .codex-card .lesson-title { color: #FFF2D3; }
+    .codex-card .lesson-desc { color: #C6E1D6; }
+    .codex-card .lesson-go { color: #FFD477; }
+    .dht-card {
+      color: #FFF7E0;
+      background: linear-gradient(135deg, #0E2A47 0%, #1C456B 100%);
+      border-color: #FACC15;
+    }
+    .dht-card .lesson-title { color: #FEF08A; }
+    .dht-card .lesson-desc { color: #E0F2FE; }
+    .dht-card .lesson-go { color: #FACC15; }
+    .lesson-badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+    .lesson-tag {
+      font-size: 11.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #FFF;
+    }
+    .lesson-title {
+      font-size: 16.5px;
+      font-weight: 900;
+      line-height: 1.25;
+      margin-bottom: 4px;
+      color: #181612;
+    }
+    .lesson-desc {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #4A453B;
+      line-height: 1.32;
+      margin-bottom: 6px;
+    }
+    .lesson-go {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #E85D1A;
+    }
+    .hero-banner-left {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      bottom: auto;
+      transform: translateX(-50%);
+      width: auto;
+      max-width: calc(100vw - 20px);
+      z-index: 24;
+      background: rgba(24, 22, 18, 0.86);
+      color: #FFFDF7;
+      border: 2px solid #FFD166;
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+    }
+    .hero-banner-left p {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <!-- Thanh Công Cụ Trên Cùng -->
+  <header class="hud-topbar">
+    <div class="hud-pill hud-title-pill">
+      <span class="badge">TOÁN LỚP 1 · 3D WEBGL</span>
+      <h1>🏴‍☠️ Hạm Đội Nika, Mario, Pikachu & Khủng Long 3D</h1>
+    </div>
+
+    <div class="hud-tools">
+      <button id="reading-mode-btn" class="tool-btn active" onclick="window.BG3D.voice.toggleReadingMode()">
+        📖 Chế độ Đọc: BẬT
+      </button>
+      <button id="reading-speed-btn" class="tool-btn" onclick="window.BG3D.voice.toggleSlowMode()">
+        🐇 Đọc vừa
+      </button>
+      <button class="tool-btn reward-pill-btn" onclick="window.BG3D.reward.openTrophyModal()">
+        🏆 Kho Báu
+      </button>
+      <button id="alias-mode-btn" class="tool-btn" onclick="window.BG3D.alias.toggle()">
+        🏠 Tên nhân vật: Ở Nhà
+      </button>
+    </div>
+  </header>
+
+  <!-- Thẻ Soi Chi Tiết 3D -->
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="window._bg3dApp.closeInspect()">✕</button>
+    <div id="inspect-tag" class="inspect-tag">ĐỘI HÌNH 3D CỦA BÉ</div>
+    <div id="inspect-name" class="inspect-name">Nhân vật 3D</div>
+    <div id="inspect-body" class="inspect-body"></div>
+    <div id="inspect-math" class="inspect-math"></div>
+  </aside>
+
+  <!-- Bảng giới thiệu góc dưới bên trái -->
+  <section class="hero-banner-left">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+      <div style="font-size:21px;font-weight:900;color:#FFE066;">🎮 Chạm vào Nhân vật 3D trên Tàu!</div>
+      <button class="speak-pill-btn" onclick="window.BG3D.voice.speak('Chào mừng con đến với Hạm Đội Toán Lớp 1 Ba Đê! Con hãy chạm vào Thần Mặt Trời Luffy Nika, Zoro, Sanji, Trùm Imu, Mario, Pikachu, Khủng Long hoặc chọn bài học ở bên dưới nhé!', 'hub_welcome', null, true)">
+        🔊 Nghe chào mừng
+      </button>
+    </div>
+    <p style="font-size:17.5px;line-height:1.45;color:#EFEAE0;font-weight:700;">
+      Xoay 360° sân khấu 3D bằng 1 ngón tay trên <b>iPad Pro M4 11-inch</b> hoặc chuột trên <b>MacBook Air M3</b>. Mọi bài học đều có <b>Giọng đọc Tiếng Việt</b> và <b>Chế độ Thử Phá 3D</b>!
+    </p>
+  </section>
+
+  <!-- Danh mục các Trạm Bài Học 3D (Bên dưới) -->
+  <aside class="hub-drawer">
+    <div class="panel-header">
+      <h2>🚀 Chọn Trạm Phiêu Lưu 3D</h2>
+      <button class="btn-3d orange-btn" style="min-height:42px;padding:6px 12px;font-size:16px;" onclick="window.BG3D.reward.openTrophyModal()">
+        🏆 Xem Thẻ Tướng 3D
+      </button>
+    </div>
+    <div class="hub-body">
+      <a class="lesson-card dht-card" href="dai-hai-trinh-anh-sang/">
+        <div class="lesson-badge-row">
+          <span class="lesson-tag" style="background:#D97706;">RPG 3D Nâng Cấp · 16 Chặng</span>
+          <span style="font-size:13.5px;font-weight:900;color:#FEF08A;">☀️ Luffy · 🍄 Mario · 🔥 Sanji · ⚔️ Zoro</span>
+        </div>
+        <div class="lesson-title">ĐẠI HẢI TRÌNH ÁNH SÁNG</div>
+        <div class="lesson-desc">Phiêu lưu 5 đảo 3D, giải cứu đội hình, phá bẫy Thử Phá &amp; đánh Trùm Imu 3 pha!</div>
+        <div class="lesson-go">▶ Ra Khơi Ngay (3D WebGL2)</div>
+      </a>
+      <a class="lesson-card codex-card" href="codex-quan-dao-mat-mau/">
+        <div class="lesson-title">CODEX — Quần Đảo Mất Màu</div>
+        <div class="lesson-desc">Sửa cầu, tìm màu, thắp hải đăng.</div>
+        <div class="lesson-go">▶ Chơi</div>
+      </a>
+      <!-- Bài 1: Bài 10 Phép Cộng & Bẫy Số 0 -->
+      <a class="lesson-card" href="bai-10-cong-pham-vi-10-nika-mario/index.html">
+        <div class="lesson-badge-row">
+          <span class="lesson-tag" style="background:#E85D1A;">Bài 10 · Trang 39–46 (Ôn & Sửa lỗi)</span>
+          <span style="font-size:15px;font-weight:900;color:#1864AB;">⚡ Nika · Imu · Mario · Pikachu</span>
+        </div>
+        <div class="lesson-title">1. Phép Cộng, Bàn Xoay Giao Hoán & Bẫy Số 0</div>
+        <div class="lesson-desc">
+          Xoay bàn Lego 180° hiểu bản chất <b>Giao hoán (2 + 5 = 5 + 2)</b>, tìm số còn thiếu (<b>2 + [ ? ] = 6</b>), phá bẫy <b>6 + 0 = 6</b> của Trùm Imu và lắp tên lửa 3 tầng (<b>3 + 2 + 3 = 8</b>)!
+        </div>
+        <div class="lesson-go">▶ Bấm vào chơi ngay (Có giọng đọc 🔊)</div>
+      </a>
+
+      <!-- Bài 2: Bài 11-13 Phép Trừ Thực Tế -->
+      <a class="lesson-card" href="bai-11-12-tru-pham-vi-10-banh-kem-ten-lua/index.html">
+        <div class="lesson-badge-row">
+          <span class="lesson-tag" style="background:#18864B;">Bài 11–13 · Trang 47–63 (Ứng dụng thực tế)</span>
+          <span style="font-size:15px;font-weight:900;color:#18864B;">🍖 Sanji · Nami · Khủng Long</span>
+        </div>
+        <div class="lesson-title">2. Phép Trừ Thực Tế: Chia Thịt, Hái Táo & Thổi Nến</div>
+        <div class="lesson-desc">
+          Phát 4 đùi thịt cho 6 bạn xem thiếu mấy cái (<b>6 − 4 = 2</b>), tự tay hái táo bỏ vào giỏ cho Nami (<b>7 − 2 = 5</b>), thổi nến sinh nhật (<b>8 − 0 và 8 − 8</b>) và giải câu đố que tính <b>9 − 8 = 9</b>!
+        </div>
+        <div class="lesson-go">▶ Bấm vào chơi ngay (Có giọng đọc 🔊)</div>
+      </a>
+
+      <!-- Bài 3: Hình học que tính & Khối 3D -->
+      <a class="lesson-card" href="hinh-hoc-que-tinh-khoi-3d/index.html">
+        <div class="lesson-badge-row">
+          <span class="lesson-tag" style="background:#6F2DBD;">Chủ đề 2 & 4 · Trang 38 & 64–71</span>
+          <span style="font-size:15px;font-weight:900;color:#6F2DBD;">🧊 Franky · Rô-bốt · Việt</span>
+        </div>
+        <div class="lesson-title">3. Rút Que Tính, Khối Lập Phương & Không Gian 3D</div>
+        <div class="lesson-desc">
+          Giải bài que tính 2×2 ở <b>Trang 38 Bài 3b</b> (rút 2 que còn 2 hình vuông), chạm bút gắn số đếm <b>1..8 lên mặt khối lập phương</b> ở Trang 71, soi 3 mặt xúc xắc và tìm vị trí của bạn <b>Việt</b>!
+        </div>
+        <div class="lesson-go">▶ Bấm vào chơi ngay (Có giọng đọc 🔊)</div>
+      </a>
+
+      <!-- Thẻ 4: Rương Kho Báu & Sân Khấu Tuyệt Chiêu 3D 9 Siêu Anh Hùng -->
+      <div class="lesson-card" style="background:linear-gradient(135deg,#FFF9DB 0%,#FFF3BF 100%);border-color:#F59F00;cursor:pointer;" onclick="window.BG3D.reward.openTrophyModal()">
+        <div class="lesson-badge-row">
+          <span class="lesson-tag" style="background:#D9480F;">🎁 Sân Khấu Tuyệt Chiêu 3D</span>
+          <span style="font-size:14px;font-weight:900;color:#7C4D00;">⭐ Sao · 🪙 Xu Vàng</span>
+        </div>
+        <div class="lesson-title">4. Sân Khấu 9 Thẻ Siêu Anh Hùng 3D Biểu Diễn</div>
+        <div class="lesson-desc">
+          Ngắm 9 nhân vật 3D tung tuyệt chiêu kèm âm thanh: <b>Zoro Tam Kiếm chém lốc xoáy, Luffy Gear 5 đấm cao su khổng lồ, Sanji đá chân lửa, Franky bắn Laser</b>!
+        </div>
+        <div class="lesson-go">🏆 Bấm xem Tuyệt Chiêu 3D của bé</div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/bg3d-lop1-kit.js?v=20261122-1"></script>
+  <script>
+    'use strict';
+
+    let oceanMesh = null;
+    const heroAnimated = [];
+
+    const app = window.BG3D.createApp({
+      skyColor: 0x0E233D,
+      fogDensity: 0.0055,
+      initialTheta: 0.05,
+      initialPhi: 1.05,
+      initialRadius: 24,
+      initialTarget: new THREE.Vector3(-2.5, 2.0, 2.0),
+      audioBasePath: '',
+      steps: [],
+      onAnimate(dt, t) {
+        window.BG3D.models.updateOcean(oceanMesh, t);
+        heroAnimated.forEach((fn) => fn(dt, t));
+      }
+    });
+
+    const M = window.BG3D.models;
+    oceanMesh = M.createOcean(200, 44);
+    oceanMesh.position.y = -0.8;
+    app.scene.add(oceanMesh);
+
+    // Tàu Thousand Sunny ở trung tâm bên trái
+    const ship = M.createThousandSunny();
+    ship.position.set(-4.5, -0.4, -1.5);
+    app.scene.add(ship);
+
+    // Đảo Khủng Long & Mario ở phía trước
+    const island = new THREE.Mesh(
+      new THREE.CylinderGeometry(7.2, 8.4, 1.2, 32),
+      M.mat(0x2B9348)
+    );
+    island.position.set(-3.5, -0.2, 6.2);
+    app.scene.add(island);
+
+    // Đội hình nhân vật 3D bé yêu thích
+    const roster = [
+      { type: 'nika',    clipId: 'hero_nika',    name: 'Luffy Gear 5 (Thần Mặt Trời Nika)', pos: [2.8, 3.7, -1.5], parent: ship, math: 'Giao hoán: 2 + 5 = 5 + 2 = 7!' },
+      { type: 'zoro',    clipId: 'hero_zoro',    name: 'Kiếm Sĩ Zoro Tam Kiếm Phái',         pos: [-1.5, 3.7, 1.2], parent: ship, math: 'Cộng 3 số: 3 + 2 + 3 = 8!' },
+      { type: 'sanji',   clipId: 'hero_sanji',   name: 'Đầu Bếp Sanji Chân Lửa',             pos: [-3.5, 3.7, -1.2], parent: ship, math: 'Chia đùi thịt: 6 bạn − 4 thịt = Thiếu 2!' },
+      { type: 'imu',     clipId: 'hero_imu',     name: 'Trùm Bí Ẩn Imu (Chúa Tể Bẫy Số 0)', pos: [-6.2, 3.7, 0.2], parent: ship, math: 'Phá bẫy Imu: 6 + 0 = 6 (Không phải 0!)' },
+      { type: 'robot',   clipId: 'hero_robot',   name: 'Rô-bốt Toán 1 (Sách Kết Nối)',      pos: [-7.5, 0.4, 5.5], parent: app.scene, math: 'Câu đố que tính: 9 − 8 = 9 ➔ 9 − 0 = 9!' },
+      { type: 'mario',   clipId: 'hero_mario',   name: 'Mario & Ống Cống Xanh',              pos: [-4.8, 0.4, 6.8], parent: app.scene, math: 'Tìm số còn thiếu: 2 + 4 = 6 Khối Gạch!' },
+      { type: 'luigi',   clipId: 'hero_mario',   name: 'Luigi Mũ Xanh Lá',                   pos: [-2.8, 0.4, 7.2], parent: app.scene, math: 'Lắp tên lửa: 3 + 2 + 3 = 8!' },
+      { type: 'pikachu', clipId: 'hero_pikachu', name: 'Pikachu & Quả Cầu Pokéball',         pos: [-0.8, 0.4, 6.8], parent: app.scene, math: '6 quả cầu + 0 quả cầu = 6 Quả Cầu!' },
+      { type: 'dino',    clipId: 'hero_dino',    name: 'Khủng Long Bạo Chúa T-Rex',          pos: [1.5, 0.4, 5.6],  parent: app.scene, math: 'Hái táo cùng Nami: 7 − 2 = Còn 5 quả táo!' }
+    ];
+
+    roster.forEach((r, idx) => {
+      const ch = M.createCharacter(r.type);
+      ch.position.set(r.pos[0], r.pos[1], r.pos[2]);
+      r.parent.add(ch);
+
+      app.tagPickable(ch, {
+        tag: 'NHÂN VẬT 3D CỦA BÉ',
+        name: r.name,
+        clipId: r.clipId,
+        desc: 'Chạm vào nút 🏆 Kho Báu để xem nhân vật 3D này biểu diễn tuyệt chiêu hoặc chọn bài học ở dưới nhé!',
+        math: r.math,
+        onTap() {
+          window.BG3D.sfx.playHeroMove(r.type, 1);
+          app.openInspect({
+            tag: 'TUYỆT CHIÊU 3D CỦA BÉ',
+            name: r.name,
+            clipId: r.clipId,
+            desc: 'Bấm vào 🏆 Kho Báu trên thanh công cụ để điều khiển tuyệt chiêu 3D của nhân vật này!',
+            math: r.math
+          });
+        }
+      });
+
+      heroAnimated.push((dt, t) => {
+        ch.position.y = r.pos[1] + Math.abs(Math.sin(t * 2.4 + idx * 0.7)) * 0.22;
+      });
+    });
+
+    // Thêm Ống cống xanh Mario, Khối ? vàng và Quả cầu Pokéball trên đảo
+    const pipe = M.createWarpPipe(1.8, 0x2B9348);
+    pipe.position.set(-6.0, 0.4, 7.2);
+    app.scene.add(pipe);
+
+    const qBlock = M.createQuestionBlock(1.0);
+    qBlock.position.set(-4.8, 3.6, 6.8);
+    app.scene.add(qBlock);
+
+    const pBall = M.createPokeball(0.9);
+    pBall.position.set(-0.8, 0.9, 8.2);
+    app.scene.add(pBall);
+
+    heroAnimated.push((dt, t) => {
+      ship.position.y = -0.4 + Math.sin(t * 1.5) * 0.16;
+      ship.rotation.z = Math.sin(t * 1.1) * 0.025;
+      qBlock.rotation.y = t * 1.4;
+    });
+  </script>
+</body>
+</html>

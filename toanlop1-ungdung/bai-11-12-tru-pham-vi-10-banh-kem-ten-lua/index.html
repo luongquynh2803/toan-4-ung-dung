@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Bài 11 & 12 Lớp 1 (3D): Phép Trừ Thực Tế — Chia Đùi Thịt, Hái Táo & Thổi Nến</title>
+  <link rel="stylesheet" href="../vendor/bg3d-lop1-kit.css?v=20261122-1" />
+</head>
+<body>
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <header class="hud-topbar">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <a href="../index.html" class="hud-pill hud-back">⬅ Trang chủ</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge" style="background:#18864B;">Bài 11–13 · Tr.47–63</span>
+        <h1>Phép Trừ Thực Tế: Chia Quà, Hái Táo & Thổi Nến</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <button id="reading-mode-btn" class="tool-btn active" onclick="window.BG3D.voice.toggleReadingMode()">
+        📖 Đọc: BẬT
+      </button>
+      <button id="reading-speed-btn" class="tool-btn" onclick="window.BG3D.voice.toggleSlowMode()">
+        🐇 Đọc vừa
+      </button>
+      <button class="tool-btn reward-trophy-btn" onclick="window.BG3D.reward.openTrophyRoom()">
+        🏆 Kho Báu
+      </button>
+      <button id="alias-mode-btn" class="tool-btn" onclick="window.BG3D.alias.toggle()">
+        🏠 Ở Nhà
+      </button>
+    </div>
+  </header>
+
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="window._bg3dApp.closeInspect()">✕</button>
+    <div id="inspect-tag" class="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div id="inspect-name" class="inspect-name">Vật thể 3D</div>
+    <div id="inspect-body" class="inspect-body"></div>
+    <div id="inspect-math" class="inspect-math"></div>
+  </aside>
+
+  <section class="hud-step-card">
+    <div id="hud-step-dots" class="step-dots"></div>
+    <div class="step-header-row">
+      <div id="hud-step-title" class="step-title"></div>
+    </div>
+    <div id="hud-step-desc" class="step-desc" onclick="window._bg3dApp.speakCurrentStep(true)"></div>
+    <div id="hud-step-question" class="step-question" onclick="window._bg3dApp.speakCurrentStep(true)"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="window._bg3dApp.prevStep()">⬅ Trạm trước</button>
+      <button class="btn-3d primary" onclick="window._bg3dApp.nextStep()">Trạm tiếp theo ➡</button>
+    </div>
+  </section>
+
+  <aside id="hud-right-panel" class="hud-right-panel">
+    <div class="panel-header">
+      <h2>🍖 Bàn Điều Khiển Phép Trừ Thực Tế</h2>
+      <button class="btn-3d" style="min-height:34px;padding:4px 10px;font-size:14px;" onclick="speakEquationNow()">
+        🔊 Đọc phép tính
+      </button>
+    </div>
+    <div class="panel-body">
+      <div id="big-math-box" class="big-math-box" onclick="speakEquationNow()">
+        <div id="big-math-eq" class="big-math-equation">
+          <span class="num-a">6</span>
+          <span class="op-sign">−</span>
+          <span class="num-b">4</span>
+          <span class="eq-sign">=</span>
+          <span class="num-res">?</span>
+        </div>
+        <div id="big-math-sub" class="big-math-sub">
+          Chạm vào hộp phép tính để nghe giải thích!
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-group-title">
+          <span>📦 SƠ ĐỒ 10 Ô</span>
+          <span id="ten-frame-summary" style="color:#18864B;font-weight:900;">6</span>
+        </div>
+        <div id="ten-frame-grid" class="ten-frame-grid"></div>
+      </div>
+
+      <div id="station-controls"></div>
+    </div>
+  </aside>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-lop1-kit.js?v=20261122-1"></script>
+  <script>
+    'use strict';
+
+    const state = {
+      station: 0,
+
+      // TRẠM 1: ỨNG DỤNG THỰC TẾ 1 — CHIA ĐÙI THỊT CHO ĐỘI HẢI TẶC (Đủ hay Thiếu mấy cái? 6 bạn - 4 đùi thịt = Thiếu 2)
+      hungryFriends: 6,
+      meatCount: 4,
+      meatDistributed: false,
+      meatSolved: false,
+
+      // TRẠM 2: ỨNG DỤNG THỰC TẾ 2 — TỰ TAY HÁI TÁO TRÊN CÂY BỎ VÀO GIỎ CHO NAMI (7 quả, cần hái 2 quả -> Còn mấy quả?)
+      treeApples: 7,
+      needToPick: 2,
+      pickedSoFar: 0,
+      appleSolved: false,
+      appleBreakOverPick: false,
+
+      // TRẠM 3: THỔI NẾN SINH NHẬT & BẪY SỐ 0 (8 - 0 = 8 khác hẳn 8 - 8 = 0, và trừ 2 đợt 6 - 1 - 2)
+      totalCandles: 8,
+      targetBlow: 0, // 8 - 0 vs 8 - 8 vs 7 - 2
+      blownCandles: 0,
+      cakeSolved: false,
+
+      // TRẠM 4: CÂU ĐỐ QUE TÍNH 9 - 8 = 9 (Trang 55)
+      removedStickId: null
+    };
+
+    function speakEquationNow() {
+      const box = document.getElementById('big-math-box');
+      const eqText = document.getElementById('big-math-eq').innerText;
+      const subText = document.getElementById('big-math-sub').innerText;
+      window.BG3D.voice.speak(`${eqText}. ${subText}`, null, box, true);
+    }
+
+    let oceanMesh = null;
+    const stageGroup = new THREE.Group();
+    const itemsGroup = new THREE.Group();
+    const charsGroup = new THREE.Group();
+    const animatedObjects = [];
+
+    const app = window.BG3D.createApp({
+      skyColor: 0x12263F,
+      fogDensity: 0.006,
+      initialTheta: 0.0,
+      initialPhi: 0.96,
+      initialRadius: 21,
+      initialTarget: new THREE.Vector3(0, 1.6, 0),
+      audioBasePath: '../',
+      steps: [
+        {
+          title: 'Trạm 1: Phát Đùi Thịt Cho Đội Hải Tặc — Thiếu Mấy Cái? (6 − 4 = ?)',
+          clipId: 'b11_step1',
+          voiceText: 'Trạm 1: Chia đùi thịt cho đội Hải tặc. Trên sân có 6 người bạn đang xếp hàng chờ ăn, nhưng trên bàn chỉ có 4 chiếc đùi thịt thôi. Con hãy bấm nút Bước 1: Phát 4 đùi thịt cho 6 bạn để xem có mấy bạn bị thiếu phần nhé!',
+          desc: 'Trên sân có <b>6 người bạn</b> xếp hàng chờ ăn, nhưng chỉ có <b>4 chiếc đùi thịt</b>. Con hãy bấm nút <b>🍖 Phát đùi thịt cho từng bạn</b> để xem 4 chiếc đùi thịt bay đến tay 4 bạn đầu, rồi đếm xem <b>còn mấy bạn chưa có đùi thịt</b>!',
+          question: 'Có 6 bạn, phát cho 4 bạn (6 − 4). Hỏi còn thiếu mấy cái đùi thịt nữa?',
+          camera: { theta: 0.0, phi: 0.96, radius: 21, target: [0, 1.5, 0] },
+          onEnter() {
+            state.station = 0;
+            state.hungryFriends = 6;
+            state.meatCount = 4;
+            state.meatDistributed = false;
+            state.meatSolved = false;
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 2: Tự Tay Hái Táo Cho Nami — Còn Lại Mấy Quả? (7 − 2 = ?)',
+          clipId: 'b11_step2',
+          voiceText: 'Trạm 2: Tự tay hái táo bỏ vào giỏ cho Nami. Trên cây có 7 quả táo đỏ, Nami cần hái 2 quả bỏ vào giỏ. Con hãy chạm trực tiếp vào 2 quả táo trên cây hoặc bấm nút Hái 1 quả táo, rồi đếm xem trên cây còn lại mấy quả nhé!',
+          desc: 'Bước 1: Con hãy <b>chạm trực tiếp vào 2 quả táo trên cây 3D</b> (hoặc bấm nút <b>🍎 Hái 1 quả táo</b>) để táo rơi xuống giỏ của Nami.<br>Bước 2: Nhìn lên tán cây đếm xem <b>CÒN LẠI</b> mấy quả táo!',
+          question: 'Lúc đầu có 7 quả, lấy đi 2 quả bỏ vào giỏ (7 − 2). Trên cây còn lại mấy quả?',
+          camera: { theta: -0.1, phi: 0.98, radius: 20, target: [0, 2.0, 0] },
+          onEnter() {
+            state.station = 1;
+            state.treeApples = 7;
+            state.needToPick = 2;
+            state.pickedSoFar = 0;
+            state.appleSolved = false;
+            state.appleBreakOverPick = false;
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 3: Thổi Nến Sinh Nhật — Phân Biệt 8 − 0 và 8 − 8',
+          clipId: 'b11_step3',
+          voiceText: 'Trạm 3: Thổi nến sinh nhật cùng Luffy Nika và Sanji để phân biệt 8 trừ 0 và 8 trừ 8. Trên bánh kem có 8 cây nến đang cháy. Con có thể chạm vào nến để thổi hoặc bấm chọn 8 trừ 0 và 8 trừ 8 ở thanh dưới, rồi trả lời xem còn mấy cây nến đang cháy nhé!',
+          desc: 'Trải nghiệm trực tiếp trên bánh kem sinh nhật 3D: Phân biệt <b>8 − 0</b> (không thổi tắt cây nào) với <b>8 − 8</b> (thổi tắt sạch cả 8 cây nến)!',
+          question: 'Chạm vào cây nến 3D hoặc bấm nút ở dưới để xem kết quả nhé!',
+          camera: { theta: 0.15, phi: 0.94, radius: 18.5, target: [0, 1.5, 0] },
+          onEnter() {
+            state.station = 2;
+            state.totalCandles = 8;
+            state.targetBlow = 0;
+            state.blownCandles = 0;
+            state.cakeSolved = false;
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 4: Câu Đố Que Tính 3D Của Việt (Trang 55 Bài 4)',
+          clipId: 'b11_step4',
+          voiceText: 'Trạm 4: Câu đố que tính 3D của bạn Việt ở trang 55. Bạn Việt xếp que tính thành phép tính 9 trừ 8 bằng 9, đang bị sai rồi! Con hãy chạm trực tiếp vào 1 que tính trên bảng để nhấc bỏ đi, sao cho phép tính trở thành đúng nhé!',
+          desc: 'Bạn Việt xếp que tính thành phép tính <b>9 − 8 = 9</b> (Đang bị SAI!). Con hãy <b>chạm trực tiếp vào 1 que tính 3D trên bảng</b> để nhấc bỏ đi, sao cho phép tính trở thành ĐÚNG!',
+          question: 'Chạm vào 1 que tính ở chữ số 8 để thử nhé!',
+          camera: { theta: 0.0, phi: 1.05, radius: 19, target: [0, 2.2, 0] },
+          onEnter() {
+            state.station = 3;
+            state.removedStickId = null;
+            rebuildStation();
+          }
+        }
+      ],
+      onAnimate(dt, t) {
+        window.BG3D.models.updateOcean(oceanMesh, t);
+        animatedObjects.forEach((fn) => fn(dt, t));
+      }
+    });
+
+    oceanMesh = window.BG3D.models.createOcean(180, 40);
+    oceanMesh.position.y = -1.2;
+    app.scene.add(oceanMesh);
+
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(13.5, 14.5, 1.2, 36),
+      window.BG3D.models.mat(0xF3EFE6, { roughness: 0.45 })
+    );
+    platform.position.y = -0.6;
+    platform.receiveShadow = true;
+    app.scene.add(platform);
+
+    app.scene.add(stageGroup);
+    stageGroup.add(itemsGroup);
+    stageGroup.add(charsGroup);
+
+    function clearGroup(g) {
+      while (g.children.length > 0) g.remove(g.children[0]);
+    }
+
+    function updateTenFrameSub2D(total, subtracted) {
+      const grid = document.getElementById('ten-frame-grid');
+      const summary = document.getElementById('ten-frame-summary');
+      if (!grid) return;
+      const remain = Math.max(0, total - subtracted);
+      if (summary) summary.textContent = `${total} − ${subtracted}`;
+
+      let html = '';
+      for (let i = 0; i < 10; i++) {
+        let cls = 'ten-cell';
+        let txt = '';
+        if (i < remain) {
+          cls += ' filled-a';
+          txt = i + 1;
+        } else if (i < total) {
+          cls += ' filled-b';
+          txt = '✕';
+        }
+        html += `<div class="${cls}">${txt}</div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function rebuildStation() {
+      clearGroup(itemsGroup);
+      clearGroup(charsGroup);
+      app.clearPickables();
+      app.clearLabels();
+      animatedObjects.length = 0;
+
+      if (state.station === 0) {
+        buildStation1_ShareMeatComparison();
+      } else if (state.station === 1) {
+        buildStation2_PickApplesFromTree();
+      } else if (state.station === 2) {
+        buildStation3_BirthdayCakeZero();
+      } else {
+        buildStation4_MatchstickPuzzle();
+      }
+    }
+
+    // ========================================================================
+    // TRẠM 1: CHIA ĐÙI THỊT CHO ĐỘI HẢI TẶC (So sánh 1–1: Có 6 bạn, 4 đùi thịt -> Thiếu mấy cái?)
+    // ========================================================================
+    function buildStation1_ShareMeatComparison() {
+      const M = window.BG3D.models;
+      const friendTypes = ['nika', 'zoro', 'sanji', 'mario', 'pikachu', 'dino', 'luigi', 'robot'];
+      const nFriends = state.hungryFriends;
+      const nMeats = state.meatCount;
+      const missing = Math.max(0, nFriends - nMeats);
+
+      const spacing = nFriends <= 6 ? 2.4 : 1.95;
+      const startX = -((nFriends - 1) * spacing) / 2;
+
+      for (let i = 0; i < nFriends; i++) {
+        const fx = startX + i * spacing;
+        const ch = M.createCharacter(friendTypes[i % friendTypes.length]);
+        ch.scale.setScalar(0.85);
+        ch.position.set(fx, 0, -1.6);
+        charsGroup.add(ch);
+
+        const hasMeat = i < nMeats;
+
+        // Vòng tròn bệ đứng dưới chân mỗi bạn: Xanh lá nếu đã nhận đùi thịt, Đỏ nhấp nháy nếu bị THIẾU!
+        const padColor = !state.meatDistributed
+          ? 0x475569
+          : (hasMeat ? 0x18864B : 0xD93025);
+        const pad = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.88, 0.95, 0.14, 24),
+          M.mat(padColor, {
+            emissive: state.meatDistributed && !hasMeat ? 0xD93025 : 0x000000,
+            emissiveIntensity: state.meatDistributed && !hasMeat ? 0.65 : 0
+          })
+        );
+        pad.position.set(fx, 0.07, -1.6);
+        itemsGroup.add(pad);
+
+        // Nếu đã bấm "Phát đùi thịt" mà bạn này KHÔNG có đùi thịt -> nhảy lên vẫy tay báo thiếu!
+        if (state.meatDistributed && !hasMeat) {
+          animatedObjects.push((dt, t) => {
+            ch.position.y = Math.abs(Math.sin(t * 7 + i)) * 0.45;
+          });
+        }
+      }
+
+      // Vẽ nMeats chiếc đùi thịt 3D:
+      // - Khi chưa phát (meatDistributed = false): Xếp trên bàn gỗ ở phía trước (z = 2.0)
+      // - Khi đã phát (meatDistributed = true): Bay đến đặt ngay trước mặt nMeats bạn đầu hàng (z = 0.2) kèm vạch nối 1–1!
+      for (let i = 0; i < nMeats; i++) {
+        const targetX = startX + i * spacing;
+        const meat = M.createMeatBone(0.95);
+        if (!state.meatDistributed) {
+          const tableStartX = -((nMeats - 1) * 1.9) / 2;
+          meat.position.set(tableStartX + i * 1.9, 0.65, 2.2);
+        } else {
+          meat.position.set(targetX, 2.2, 0.2);
+          animatedObjects.push((dt) => {
+            if (meat.position.y > 0.55) {
+              meat.position.y = Math.max(0.55, meat.position.y - dt * 7.5);
+            }
+          });
+          // Thanh nối 1–1 màu xanh lá từ bạn thứ i tới chiếc đùi thịt thứ i
+          const linkBar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.18, 0.08, 1.6),
+            M.mat(0x18864B, { emissive: 0x18864B, emissiveIntensity: 0.35 })
+          );
+          linkBar.position.set(targetX, 0.08, -0.7);
+          itemsGroup.add(linkBar);
+        }
+        itemsGroup.add(meat);
+      }
+
+      document.getElementById('big-math-eq').innerHTML = `
+        <span class="num-a">${nFriends}</span>
+        <span class="op-sign">−</span>
+        <span class="num-b">${nMeats}</span>
+        <span class="eq-sign">=</span>
+        <span class="num-res">${state.meatSolved ? `${missing} 🌟` : '?'}</span>
+      `;
+      document.getElementById('big-math-sub').innerHTML = !state.meatDistributed
+        ? `Bước 1: Bấm nút 🍖 Phát đùi thịt cho từng bạn để xem mấy bạn bị thiếu phần!`
+        : state.meatSolved
+          ? `🌟 ĐÚNG RỒI! Có ${nFriends} bạn, trừ ${nMeats} bạn đã có thịt, còn THIẾU ${missing} cái đùi thịt!`
+          : `Bước 2: Nhìn xem có mấy bạn đứng ở ô ĐỎ chưa có đùi thịt? Chọn đáp số nhé!`;
+
+      updateTenFrameSub2D(nFriends, nMeats);
+
+      const ctrl = document.getElementById('station-controls');
+      if (!state.meatDistributed) {
+        // BƯỚC 1: Chỉ hiện nút lớn "🍖 Phát đùi thịt cho từng bạn!" và nút chọn tình huống
+        ctrl.innerHTML = `
+          <div class="ctrl-group">
+            <div>
+              <button class="btn-3d orange-btn" onclick="distributeMeatNow()">
+                🍖 Bước 1: Phát ${nMeats} đùi thịt cho ${nFriends} bạn!
+              </button>
+              <button class="btn-3d ${nFriends===6&&nMeats===4?'primary':''}" onclick="setMeatCase(6, 4)">6 bạn · 4 thịt</button>
+              <button class="btn-3d ${nFriends===7&&nMeats===4?'primary':''}" onclick="setMeatCase(7, 4)">7 bạn · 4 thịt</button>
+              <button class="btn-3d ${nFriends===5&&nMeats===5?'primary':''}" onclick="setMeatCase(5, 5)">5 bạn · 5 thịt</button>
+            </div>
+          </div>
+        `;
+      } else {
+        // BƯỚC 2: Sau khi đùi thịt đã bay đến tay các bạn, hiện 3 lựa chọn trả lời rõ ràng!
+        ctrl.innerHTML = `
+          <div class="ctrl-group">
+            <div>
+              <button class="btn-3d green-btn" onclick="answerMeatMissing(0)">Thiếu 0 (Đủ hết!)</button>
+              <button class="btn-3d green-btn" onclick="answerMeatMissing(2)">Thiếu 2 cái</button>
+              <button class="btn-3d green-btn" onclick="answerMeatMissing(3)">Thiếu 3 cái</button>
+              <button class="btn-3d" onclick="setMeatCase(${nFriends}, ${nMeats})">🔄 Thu lại phát lại</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.distributeMeatNow = function () {
+      state.meatDistributed = true;
+      window.BG3D.sfx.playWhoosh();
+      rebuildStation();
+      const missing = state.hungryFriends - state.meatCount;
+      window.BG3D.voice.speak(
+        `Đã phát ${state.meatCount} cái đùi thịt cho ${state.meatCount} bạn đầu hàng! Con nhìn các ô màu đỏ ở bên phải kìa: có mấy bạn đang nhảy lên vì chưa có đùi thịt? Hãy bấm chọn số ở dưới nhé!`,
+        null,
+        document.getElementById('big-math-box'),
+        true
+      );
+    };
+
+    window.answerMeatMissing = function (chosen) {
+      const missing = state.hungryFriends - state.meatCount;
+      if (chosen === missing) {
+        state.meatSolved = true;
+        window.BG3D.sfx.playSuccess();
+        rebuildStation();
+        window.BG3D.voice.speak(
+          `Chính xác! Có ${state.hungryFriends} bạn, trừ đi ${state.meatCount} bạn đã có thịt, vậy còn thiếu ${missing} cái đùi thịt! ${state.hungryFriends} trừ ${state.meatCount} bằng ${missing}!`,
+          null,
+          document.getElementById('big-math-box'),
+          true
+        );
+      } else {
+        window.BG3D.sfx.playBreakAlarm();
+        window.BG3D.voice.speak(`Con đếm lại xem có mấy bạn đang đứng ở vòng tròn màu đỏ chưa có đùi thịt nhé!`, null, null, true);
+      }
+    };
+
+    window.setMeatCase = function (f, m) {
+      state.hungryFriends = f;
+      state.meatCount = m;
+      state.meatDistributed = false;
+      state.meatSolved = false;
+      rebuildStation();
+      window.BG3D.voice.speak(`Tình huống mới: Có ${f} bạn nhỏ và ${m} cái đùi thịt. Con hãy bấm nút Phát đùi thịt nhé!`, null, null, true);
+    };
+
+    // ========================================================================
+    // TRẠM 2: TỰ TAY HÁI TÁO TRÊN CÂY BỎ VÀO GIỎ CHO NAMI (7 - 2 = ?)
+    // ========================================================================
+    function buildStation2_PickApplesFromTree() {
+      const M = window.BG3D.models;
+      const nami = M.createCharacter('nami');
+      nami.position.set(-5.8, 0, 1.0);
+      nami.rotation.y = 0.45;
+      const dino = M.createDino(0x2B9348, 1.0);
+      dino.position.set(5.8, 0, 1.0);
+      dino.rotation.y = -0.45;
+      charsGroup.add(nami, dino);
+
+      // Cây táo 3D lớn ở giữa
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.85, 3.5, 16), M.mat(0x6C462F));
+      trunk.position.set(0, 1.75, -0.6);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(2.9, 24, 24), M.mat(0x2B9348));
+      crown.position.set(0, 4.4, -0.6);
+      itemsGroup.add(trunk, crown);
+
+      // Giỏ đựng táo của Nami đặt ở dưới gốc cây bên trái
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.15, 0.85, 22), M.mat(0xD98200));
+      basket.position.set(-3.2, 0.42, 1.5);
+      itemsGroup.add(basket);
+
+      const remainOnTree = Math.max(0, state.treeApples - state.pickedSoFar);
+      const appleMat = M.mat(0xE02424, { roughness: 0.2, emissive: 0x9E1F17, emissiveIntensity: 0.2 });
+
+      // Các quả táo CÒN TRÊN CÂY (chạm vào quả nào là quả đó rụng xuống giỏ!)
+      for (let i = 0; i < remainOnTree; i++) {
+        const angle = (i / Math.max(1, remainOnTree)) * Math.PI * 1.45 - 0.55;
+        const apple = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), appleMat);
+        apple.position.set(Math.cos(angle) * 2.1, 3.7 + (i % 2) * 1.15, 1.5 + Math.sin(angle) * 0.5);
+        itemsGroup.add(apple);
+
+        app.tagPickable(apple, {
+          onTap() {
+            pickOneAppleNow();
+          }
+        });
+      }
+
+      // Các quả táo ĐÃ HÁI NẰM TRONG GIỎ (quả mới nhất rơi từ trên cây xuống giỏ!)
+      for (let i = 0; i < state.pickedSoFar; i++) {
+        const apple = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), appleMat);
+        const destX = -3.75 + (i % 3) * 0.58;
+        const destY = 0.95 + Math.floor(i / 3) * 0.5;
+        const isNewest = i === state.pickedSoFar - 1;
+        apple.position.set(destX, isNewest ? 3.8 : destY, 1.5);
+        if (isNewest) {
+          animatedObjects.push((dt) => {
+            if (apple.position.y > destY) {
+              apple.position.y = Math.max(destY, apple.position.y - dt * 9.0);
+            }
+          });
+        }
+        itemsGroup.add(apple);
+      }
+
+      const readyToAnswer = state.pickedSoFar === state.needToPick && !state.appleBreakOverPick;
+
+      document.getElementById('big-math-eq').innerHTML = state.appleBreakOverPick
+        ? `<span class="num-a">4</span> <span class="op-sign">−</span> <span class="num-b" style="color:#FF6B6B;">6</span> <span class="eq-sign">=</span> <span class="num-res" style="color:#FF6B6B;">⚠️ Thiếu 2!</span>`
+        : `
+          <span class="num-a">${state.treeApples}</span>
+          <span class="op-sign">−</span>
+          <span class="num-b">${state.pickedSoFar}</span>
+          <span class="eq-sign">=</span>
+          <span class="num-res">${state.appleSolved ? `${remainOnTree} 🌟` : '?'}</span>
+        `;
+
+      document.getElementById('big-math-sub').innerHTML = state.appleBreakOverPick
+        ? `💥 THỬ PHÁ: Cây chỉ có 4 quả táo thì không thể hái 6 quả được! (Thiếu mất 2 quả!)`
+        : state.appleSolved
+          ? `🌟 ĐÚNG RỒI! Có ${state.treeApples} quả, lấy đi ${state.needToPick} quả vào giỏ, trên cây còn lại ${remainOnTree} quả!`
+          : !readyToAnswer
+            ? `Bước 1: Nami cần hái ${state.needToPick} quả. Con mới hái ${state.pickedSoFar}/${state.needToPick} quả. Hãy bấm 🍎 Hái 1 quả táo!`
+            : `Bước 2: Đã hái đủ ${state.needToPick} quả vào giỏ! Nhìn lên cây xem CÒN LẠI mấy quả táo?`;
+
+      updateTenFrameSub2D(state.treeApples, state.pickedSoFar);
+
+      const ctrl = document.getElementById('station-controls');
+      if (!readyToAnswer && !state.appleSolved) {
+        // BƯỚC 1: Cho bé tự tay bấm hái đủ số quả táo Nami cần
+        ctrl.innerHTML = `
+          <div class="ctrl-group">
+            <div>
+              <button class="btn-3d orange-btn" onclick="pickOneAppleNow()">
+                🍎 Bước 1: Hái 1 quả táo bỏ vào giỏ (${state.pickedSoFar}/${state.needToPick})
+              </button>
+              <button class="btn-3d ${state.treeApples===7&&state.needToPick===2?'primary':''}" onclick="setAppleProb(7, 2)">7 hái 2</button>
+              <button class="btn-3d ${state.treeApples===8&&state.needToPick===5?'primary':''}" onclick="setAppleProb(8, 5)">8 hái 5</button>
+              <button class="btn-3d break-btn" onclick="triggerAppleBreak()">💥 Thử Phá (4 hái 6)</button>
+            </div>
+          </div>
+        `;
+      } else {
+        // BƯỚC 2: Sau khi đã hái đủ, chỉ hiện 3 nút đáp số để bé chọn số quả còn lại trên cây!
+        const ans = state.treeApples - state.needToPick;
+        ctrl.innerHTML = `
+          <div class="ctrl-group">
+            <div>
+              <button class="btn-3d green-btn" onclick="answerAppleRemain(${Math.max(0, ans - 1)})">Còn ${Math.max(0, ans - 1)} quả</button>
+              <button class="btn-3d green-btn" onclick="answerAppleRemain(${ans})">Còn ${ans} quả</button>
+              <button class="btn-3d green-btn" onclick="answerAppleRemain(${ans + 1})">Còn ${ans + 1} quả</button>
+              <button class="btn-3d" onclick="setAppleProb(${state.treeApples}, ${state.needToPick})">🔄 Hái lại</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.pickOneAppleNow = function () {
+      state.appleBreakOverPick = false;
+      if (state.pickedSoFar < state.needToPick) {
+        state.pickedSoFar++;
+        window.BG3D.sfx.playCountNote(state.pickedSoFar);
+        rebuildStation();
+        if (state.pickedSoFar === state.needToPick) {
+          window.BG3D.voice.speak(
+            `Đã hái đủ ${state.needToPick} quả táo bỏ vào giỏ cho Nami! Lúc đầu có ${state.treeApples} quả, lấy đi ${state.needToPick} quả, đố con trên cây còn lại mấy quả táo?`,
+            null,
+            document.getElementById('big-math-box'),
+            true
+          );
+        } else {
+          window.BG3D.voice.speak(`Đã hái ${state.pickedSoFar} quả! Hái thêm cho đủ ${state.needToPick} quả nhé!`, null, null, true);
+        }
+      }
+    };
+
+    window.answerAppleRemain = function (chosen) {
+      const remain = state.treeApples - state.needToPick;
+      if (chosen === remain) {
+        state.appleSolved = true;
+        window.BG3D.sfx.playSuccess();
+        rebuildStation();
+        window.BG3D.voice.speak(
+          `Tuyệt vời! Ban đầu có ${state.treeApples} quả táo, lấy bớt đi ${state.needToPick} quả bỏ vào giỏ thì trên cây còn lại ${remain} quả! ${state.treeApples} trừ ${state.needToPick} bằng ${remain}!`,
+          null,
+          document.getElementById('big-math-box'),
+          true
+        );
+      } else {
+        window.BG3D.sfx.playBreakAlarm();
+        window.BG3D.voice.speak(`Con đếm lại những quả táo màu đỏ đang còn ở trên tán cây xanh nhé!`, null, null, true);
+      }
+    };
+
+    window.setAppleProb = function (tot, pick) {
+      state.treeApples = tot;
+      state.needToPick = pick;
+      state.pickedSoFar = 0;
+      state.appleSolved = false;
+      state.appleBreakOverPick = false;
+      rebuildStation();
+      window.BG3D.voice.speak(`Trên cây có ${tot} quả táo. Nami nhờ con hái ${pick} quả bỏ vào giỏ nhé!`, null, null, true);
+    };
+
+    window.triggerAppleBreak = function () {
+      state.treeApples = 4;
+      state.needToPick = 6;
+      state.pickedSoFar = 4;
+      state.appleSolved = false;
+      state.appleBreakOverPick = true;
+      window.BG3D.sfx.playBreakAlarm();
+      rebuildStation();
+      window.BG3D.voice.speak(
+        'Báo động Thử Phá! Trên cây chỉ có tất cả 4 quả táo thôi, hái hết cả 4 quả là cây hết sạch táo rồi, không thể hái 6 quả được! Nên 4 không trừ được cho 6 nhé!',
+        null,
+        document.getElementById('big-math-box'),
+        true
+      );
+    };
+
+    // ========================================================================
+    // TRẠM 3: BÁNH SINH NHẬT THỔI NẾN 3D — PHÂN BIỆT 8 - 0 VÀ 8 - 8
+    // ========================================================================
+    function buildStation3_BirthdayCakeZero() {
+      const M = window.BG3D.models;
+      const nika = M.createCharacter('nika');
+      nika.position.set(-6.5, 0, -2.0);
+      nika.rotation.y = 0.4;
+      const sanji = M.createCharacter('sanji');
+      sanji.position.set(6.5, 0, -2.0);
+      sanji.rotation.y = -0.4;
+      charsGroup.add(nika, sanji);
+
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 3.6, 0.9, 32), M.mat(0x1864AB));
+      table.position.set(0, 0.45, 0.5);
+      itemsGroup.add(table);
+
+      const cake = M.createBirthdayCake();
+      cake.scale.setScalar(1.55);
+      cake.position.set(0, 0.9, 0.5);
+      itemsGroup.add(cake);
+
+      const remain = Math.max(0, state.totalCandles - state.blownCandles);
+
+      for (let i = 0; i < state.totalCandles; i++) {
+        const angle = (i / state.totalCandles) * Math.PI * 2;
+        const r = 2.05;
+        const cx = Math.cos(angle) * r;
+        const cz = 0.5 + Math.sin(angle) * r;
+        const isLit = i < remain;
+
+        const candleGroup = new THREE.Group();
+        candleGroup.position.set(cx, 2.55, cz);
+
+        const wax = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.18, 1.15, 16),
+          M.mat(i % 2 === 0 ? 0x4CC9F0 : 0xFF9F1C)
+        );
+        wax.position.y = 0.58;
+        candleGroup.add(wax);
+
+        if (isLit) {
+          const flame = new THREE.Mesh(
+            new THREE.ConeGeometry(0.22, 0.55, 12),
+            M.mat(0xFFD166, { emissive: 0xFF6B00, emissiveIntensity: 0.95 })
+          );
+          flame.position.y = 1.42;
+          candleGroup.add(flame);
+          animatedObjects.push((dt, t) => {
+            flame.scale.x = 1 + Math.sin(t * 14 + i) * 0.14;
+            flame.scale.y = 1 + Math.cos(t * 12 + i) * 0.16;
+          });
+        } else {
+          const smoke = new THREE.Mesh(
+            new THREE.SphereGeometry(0.2, 10, 10),
+            M.mat(0xCBD5E1, { transparent: true, opacity: 0.75 })
+          );
+          smoke.position.y = 1.45;
+          candleGroup.add(smoke);
+        }
+
+        const hit = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 2.2, 12),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hit.position.y = 1.0;
+        candleGroup.add(hit);
+        itemsGroup.add(candleGroup);
+
+        app.tagPickable(candleGroup, {
+          onTap() {
+            state.cakeSolved = false;
+            if (isLit) {
+              state.blownCandles = Math.min(state.totalCandles, state.blownCandles + 1);
+              window.BG3D.sfx.playWhoosh();
+              rebuildStation();
+              window.BG3D.voice.speak(
+                `Phù! Đã thổi tắt ${state.blownCandles} cây nến! Đố con trên bánh còn mấy cây đang cháy?`,
+                null,
+                null,
+                true
+              );
+            } else {
+              state.blownCandles = Math.max(0, state.blownCandles - 1);
+              window.BG3D.sfx.playCountNote(state.totalCandles - state.blownCandles);
+              rebuildStation();
+            }
+          }
+        });
+      }
+
+      document.getElementById('big-math-eq').innerHTML = `
+        <span class="num-a">${state.totalCandles}</span>
+        <span class="op-sign">−</span>
+        <span class="num-b">${state.blownCandles}</span>
+        <span class="eq-sign">=</span>
+        <span class="num-res">${state.cakeSolved ? `${remain} 🌟` : '?'}</span>
+      `;
+      document.getElementById('big-math-sub').innerHTML = state.cakeSolved
+        ? `🌟 ĐÚNG RỒI! ${state.totalCandles} − ${state.blownCandles} = ${remain}!`
+        : `Có ${state.totalCandles} cây nến, thổi tắt ${state.blownCandles} cây. Hỏi còn mấy cây đang cháy?`;
+
+      updateTenFrameSub2D(state.totalCandles, state.blownCandles);
+
+      const ctrl = document.getElementById('station-controls');
+      const extraAnsBtn = (remain !== 0 && remain !== 8)
+        ? `<button class="btn-3d green-btn" onclick="answerZeroCandle(${remain})">= ${remain} cây cháy</button>`
+        : '';
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d ${state.blownCandles===0?'primary':''}" onclick="setZeroCandleCase(8, 0)">8 − 0 = ? (Không thổi)</button>
+            <button class="btn-3d ${state.blownCandles===8?'primary':''}" onclick="setZeroCandleCase(8, 8)">8 − 8 = ? (Thổi hết 8 cây!)</button>
+            ${extraAnsBtn}
+            <button class="btn-3d green-btn" onclick="answerZeroCandle(8)">= 8 cây cháy</button>
+            <button class="btn-3d green-btn" onclick="answerZeroCandle(0)">= 0 cây cháy</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.setZeroCandleCase = function (tot, blown) {
+      state.totalCandles = tot;
+      state.blownCandles = blown;
+      state.cakeSolved = false;
+      if (blown > 0) window.BG3D.sfx.playWhoosh();
+      rebuildStation();
+      window.BG3D.voice.speak(
+        blown === 0
+          ? `Có ${tot} cây nến đang cháy, con không thổi tắt cây nào cả (${tot} trừ 0). Đố con còn mấy cây đang cháy?`
+          : `Phù! Con vừa thổi một hơi tắt hết sạch cả ${tot} cây nến (${tot} trừ ${tot}). Đố con trên bánh còn mấy cây đang cháy?`,
+        null,
+        document.getElementById('big-math-box'),
+        true
+      );
+    };
+
+    window.answerZeroCandle = function (chosen) {
+      const remain = state.totalCandles - state.blownCandles;
+      if (chosen === remain) {
+        state.cakeSolved = true;
+        window.BG3D.sfx.playSuccess();
+        rebuildStation();
+        window.BG3D.voice.speak(
+          remain === 0
+            ? `Chính xác! Thổi tắt hết cả ${state.totalCandles} cây thì còn 0 cây cháy: ${state.totalCandles} trừ ${state.totalCandles} bằng 0!`
+            : `Chính xác! Không thổi cây nào thì vẫn còn nguyên ${state.totalCandles} cây cháy: ${state.totalCandles} trừ 0 bằng ${state.totalCandles}!`,
+          null,
+          document.getElementById('big-math-box'),
+          true
+        );
+      } else {
+        window.BG3D.sfx.playBreakAlarm();
+        window.BG3D.voice.speak(`Con nhìn lên chiếc bánh sinh nhật 3D xem hiện có mấy ngọn lửa đang cháy sáng nhé!`, null, null, true);
+      }
+    };
+
+    // ========================================================================
+    // TRẠM 4: CÂU ĐỐ QUE TÍNH 3D CỦA VIỆT (9 - 8 = 9, Trang 55)
+    // ========================================================================
+    function buildStation4_MatchstickPuzzle() {
+      const M = window.BG3D.models;
+      const robot = M.createCharacter('robot');
+      robot.position.set(-7.5, 0, -2.0);
+      robot.rotation.y = 0.4;
+      const nika = M.createCharacter('nika');
+      nika.position.set(7.5, 0, -2.0);
+      nika.rotation.y = -0.4;
+      charsGroup.add(robot, nika);
+
+      const board = new THREE.Mesh(new THREE.BoxGeometry(14.5, 5.2, 0.35), M.mat(0x1E293B));
+      board.position.set(0, 2.7, -0.4);
+      itemsGroup.add(board);
+
+      const SEG_DEFS = [
+        { id: 'top',  dx: 0,    dy: 1.35, horiz: true },
+        { id: 'topL', dx: -0.7, dy: 0.68, horiz: false },
+        { id: 'topR', dx: 0.7,  dy: 0.68, horiz: false },
+        { id: 'mid',  dx: 0,    dy: 0,    horiz: true },
+        { id: 'botL', dx: -0.7, dy: -0.68, horiz: false },
+        { id: 'botR', dx: 0.7,  dy: -0.68, horiz: false },
+        { id: 'bot',  dx: 0,    dy: -1.35, horiz: true }
+      ];
+
+      function createMatchstick(len = 1.25, horiz = true, color = 0xFFD166, tipColor = 0xE85D1A) {
+        const g = new THREE.Group();
+        const stick = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, len, 12),
+          M.mat(color, { emissive: color, emissiveIntensity: 0.25 })
+        );
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 12, 12),
+          M.mat(tipColor, { emissive: tipColor, emissiveIntensity: 0.35 })
+        );
+        head.position.y = len / 2;
+        g.add(stick, head);
+        if (horiz) g.rotation.z = -Math.PI / 2;
+        const hit = new THREE.Mesh(
+          new THREE.BoxGeometry(horiz ? len + 0.45 : 0.7, horiz ? 0.7 : len + 0.45, 0.8),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        g.add(hit);
+        return g;
+      }
+
+      function addDigitSticks(digitPrefix, centerX, activeSegIds) {
+        SEG_DEFS.forEach((seg) => {
+          if (!activeSegIds.includes(seg.id)) return;
+          const stickId = `${digitPrefix}_${seg.id}`;
+          const isRemoved = state.removedStickId === stickId;
+          const st = createMatchstick(
+            1.25,
+            seg.horiz,
+            isRemoved ? 0x475569 : 0xFFD166,
+            0xE85D1A
+          );
+          st.position.set(centerX + seg.dx, 2.7 + seg.dy + (isRemoved ? 2.6 : 0), 0.05);
+          if (isRemoved) st.scale.setScalar(0.65);
+          itemsGroup.add(st);
+
+          app.tagPickable(st, {
+            onTap() {
+              if (state.removedStickId === stickId) {
+                state.removedStickId = null;
+              } else {
+                state.removedStickId = stickId;
+              }
+              rebuildStation();
+              checkMatchstickAnswer();
+            }
+          });
+        });
+      }
+
+      addDigitSticks('d1', -5.0, ['top', 'topL', 'topR', 'mid', 'botR', 'bot']);
+      const minusStick = createMatchstick(1.2, true, 0xFF6B6B, 0xD93025);
+      minusStick.position.set(-2.5, 2.7, 0.05);
+      itemsGroup.add(minusStick);
+      addDigitSticks('d2', 0.0, ['top', 'topL', 'topR', 'mid', 'botL', 'botR', 'bot']);
+      const eq1 = createMatchstick(1.1, true, 0x94A3B8, 0x64748B);
+      eq1.position.set(2.5, 3.0, 0.05);
+      const eq2 = createMatchstick(1.1, true, 0x94A3B8, 0x64748B);
+      eq2.position.set(2.5, 2.4, 0.05);
+      itemsGroup.add(eq1, eq2);
+      addDigitSticks('d3', 5.0, ['top', 'topL', 'topR', 'mid', 'botR', 'bot']);
+
+      const isSolved = state.removedStickId === 'd2_mid';
+      const isWrongTry = state.removedStickId && !isSolved;
+
+      document.getElementById('big-math-eq').innerHTML = isSolved
+        ? `<span class="num-a">9</span> <span class="op-sign">−</span> <span class="num-res">0 🌟</span> <span class="eq-sign">=</span> <span class="num-a">9</span>`
+        : `<span class="num-a">9</span> <span class="op-sign">−</span> <span class="num-b" style="color:#FF6B6B;">8</span> <span class="eq-sign">=</span> <span class="num-a">9</span>`;
+
+      document.getElementById('big-math-sub').innerHTML = isSolved
+        ? `🌟 TUYỆT ĐỈNH! Phép tính đúng là <b>9 − 0 = 9</b>!`
+        : isWrongTry
+          ? `💥 Chưa đúng que tính rồi! Con thử chạm vào que tính khác ở chữ số 8 xem!`
+          : `Chạm trực tiếp vào 1 que tính 3D trên bảng để nhấc bỏ đi sao cho phép tính ĐÚNG!`;
+
+      updateTenFrameSub2D(9, isSolved ? 0 : 8);
+
+      const ctrl = document.getElementById('station-controls');
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d orange-btn" onclick="speakMatchstickHint()">💡 Nghe gợi ý</button>
+            <button class="btn-3d" onclick="resetMatchsticks()">🔄 Đặt lại que tính</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function checkMatchstickAnswer() {
+      if (state.removedStickId === 'd2_mid') {
+        window.BG3D.sfx.playSuccess();
+        window.BG3D.voice.speak(
+          'Xuất sắc! Khi bỏ que tính nằm ngang ở chính giữa số 8, số 8 biến thành số 0! Ta được phép tính đúng: 9 trừ 0 bằng 9!',
+          null,
+          document.getElementById('big-math-box'),
+          true
+        );
+      } else if (state.removedStickId) {
+        window.BG3D.sfx.playBreakAlarm();
+        window.BG3D.voice.speak(
+          'Nếu bỏ que tính đó thì phép tính vẫn chưa đúng. Con hãy nhìn chữ số 8 ở giữa xem bỏ 1 que nào để số 8 biến thành số 0 nhé!',
+          null,
+          document.getElementById('big-math-box'),
+          true
+        );
+      }
+    }
+
+    window.speakMatchstickHint = function () {
+      window.BG3D.voice.speak(
+        'Gợi ý cho con: 9 trừ mấy thì vẫn bằng 9 nhỉ? Con hãy chạm vào que tính nằm ngang ở chính giữa số 8 xem số 8 biến thành số mấy nhé!',
+        null,
+        null,
+        true
+      );
+    };
+
+    window.resetMatchsticks = function () {
+      state.removedStickId = null;
+      rebuildStation();
+      window.BG3D.voice.speak('Đã đặt lại đầy đủ các que tính.', null, null, true);
+    };
+
+    window._onAliasChange = function () {
+      rebuildStation();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Bài 25: Tìm Hai Số Khi Biết Tổng Và Hiệu — Tàu Thousand Sunny (One Piece)</title>
+  <link rel="stylesheet" href="../vendor/bg3d-kit.css" />
+</head>
+<body>
+
+  <!-- 3D WebGL Stage & Floating 3D Labels -->
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <!-- Top Floating Bar -->
+  <header class="hud-topbar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="../index.html" class="hud-pill hud-back">← Về Trạm Kỹ Sư Nhí</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge">3D · Bài 25 Toán 4</span>
+        <h1>🏴‍☠️ Tàu Thousand Sunny: Luffy & Zoro Chia Kho Báu (Tổng & Hiệu)</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <div class="speed-group" title="Tốc độ mô phỏng 3D">
+        <button class="speed-btn" data-speed="0" onclick="_bg3dApp.setSpeed(0)">⏸</button>
+        <button class="speed-btn" data-speed="0.5" onclick="_bg3dApp.setSpeed(0.5)">0.5×</button>
+        <button class="speed-btn active" data-speed="1" onclick="_bg3dApp.setSpeed(1)">1×</button>
+        <button class="speed-btn" data-speed="2" onclick="_bg3dApp.setSpeed(2)">2×</button>
+      </div>
+      <button class="tool-btn" onclick="_bg3dApp.resetCamera()">🎥 Góc toàn cảnh</button>
+      <button class="tool-btn" onclick="toggleRightPanel()">📋 Bảng điều khiển</button>
+    </div>
+  </header>
+
+  <!-- Click-to-Inspect 3D Card (Soi chi tiết bộ phận) -->
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="_bg3dApp.closeInspect()">×</button>
+    <div class="inspect-tag" id="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div class="inspect-name" id="inspect-name">Tên vật thể</div>
+    <div class="inspect-body" id="inspect-body">Mô tả</div>
+    <div class="inspect-math" id="inspect-math">Số liệu</div>
+  </aside>
+
+  <!-- Bottom-Left Guided Step Card -->
+  <section class="hud-step-card">
+    <div class="step-dots" id="hud-step-dots"></div>
+    <div class="step-title" id="hud-step-title"></div>
+    <div class="step-desc" id="hud-step-desc"></div>
+    <div class="step-question" id="hud-step-question"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="_bg3dApp.prevStep()">← Bước trước</button>
+      <span style="font-size:12px; color:var(--bg-muted);">💡 Bấm vào nhân vật / rương vàng 3D để soi chi tiết</span>
+      <button class="btn-3d primary" onclick="_bg3dApp.nextStep()">Bước tiếp theo →</button>
+    </div>
+  </section>
+
+  <!-- Right Interactive Math & Break Mode Panel -->
+  <aside class="hud-right-panel" id="right-panel">
+    <div class="panel-header">
+      <h2>🧭 Bàn Điều Khiển Kho Báu 3D</h2>
+      <span style="font-size:12px; font-weight:700; color:var(--accent-orange);">Luffy & Zoro</span>
+    </div>
+    <div class="panel-body">
+      <!-- Sliders -->
+      <div class="ctrl-group">
+        <div class="ctrl-group-title">
+          <span>1. Điều chỉnh Kho Báu (Triệu Berry)</span>
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>💰 Tổng kho báu (S):</span> <strong id="val-sum">1.000</strong></label>
+          <input type="range" id="slider-sum" min="400" max="1600" step="100" value="1000" oninput="onTreasureChange()" />
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>👒 Luffy hơn Zoro (Hiệu D):</span> <strong id="val-diff">200</strong></label>
+          <input type="range" id="slider-diff" min="100" max="600" step="100" value="200" oninput="onTreasureChange()" />
+        </div>
+      </div>
+
+      <!-- 3D Action Modes -->
+      <div class="ctrl-group">
+        <div class="ctrl-group-title"><span>2. Phép Thuật Cắt / Ghép 3D Của Nami</span></div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn-3d primary" id="btn-mode-normal" onclick="setMode3D('normal')">
+            📊 1. Xếp 2 cột vàng ban đầu
+          </button>
+          <button class="btn-3d green-btn" id="btn-mode-sub" onclick="setMode3D('sub')">
+            ✂️ 2. Nhấc phần hơn ra (Tổng - Hiệu)
+          </button>
+          <button class="btn-3d" id="btn-mode-add" onclick="setMode3D('add')" style="background:#1D5B9B; color:#FFF; border-color:#1D5B9B;">
+            ➕ 3. Đắp thêm cho Zoro (Tổng + Hiệu)
+          </button>
+        </div>
+      </div>
+
+      <!-- Break Mode (Thử phá 3D) -->
+      <div class="ctrl-group" style="border-color:rgba(201,53,43,0.35); background:#FFF5F5;">
+        <div class="ctrl-group-title" style="color:var(--accent-red);">
+          <span>💥 3. Chế Độ "Thử Phá 3D" (Break Mode)</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn-3d break-btn" onclick="setMode3D('usopp-trap')">
+            🤥 Thử phá #1: Chia đôi sai kiểu Usopp!
+          </button>
+          <button class="btn-3d break-btn" onclick="setMode3D('zoro-slice')" style="background:#8E1E16;">
+            ⚔️ Thử phá #2: Tổng chẵn (1.000) + Hiệu lẻ (150 ✗ -> 155)!
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Formula Readout -->
+      <div class="math-readout" id="live-math-box"></div>
+    </div>
+  </aside>
+
+  <div class="camera-hint">🖱️ Kéo chuột trái để xoay 360° quanh tàu Thousand Sunny · Cuộn chuột để phóng to · Bấm vào Luffy, Zoro hoặc Cột vàng để soi chi tiết</div>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-kit.js"></script>
+  <script>
+    function toggleRightPanel() {
+      document.getElementById('right-panel').classList.toggle('collapsed');
+    }
+
+    // =========================================================================
+    // BUILD THE 3D ONE PIECE WORLD ON THOUSAND SUNNY
+    // =========================================================================
+    let S = 1000;
+    let D = 200;
+    let mode3D = 'normal'; // normal | sub | add | usopp-trap | zoro-slice
+
+    const STEPS = [
+      {
+        title: 'Bước 1: Toàn cảnh Kho Báu trên tàu Thousand Sunny',
+        desc: 'Luffy (áo đỏ, mũ rơm) và Zoro (áo xanh, 3 kiếm) vừa thu được rương vàng lớn. Cột vàng 3D của Luffy cao hơn cột của Zoro đúng bằng khối màu cam (Hiệu D).',
+        question: 'Con hãy kéo chuột xoay quanh tàu và bấm vào Cột vàng của Luffy hoặc Zoro để xem số đo!',
+        camera: { theta: 0.45, phi: 1.05, radius: 25, target: [0, 4.5, 0] },
+        onEnter: () => setMode3D('normal', true)
+      },
+      {
+        title: 'Bước 2: Nhấc phần hơn ra ngoài — Tại sao (Tổng - Hiệu) : 2 = Số bé?',
+        desc: 'Nhìn khối vàng màu cam (Hiệu) của Luffy bay tách sang bên phải! Lúc này 2 cột vàng còn lại trên boong tàu CAO BẰNG HỆT NHAU và đều bằng phần của Zoro!',
+        question: 'Khi 2 cột đã cao bằng nhau, ta chỉ cần chia đôi (: 2) phần còn lại là ra ngay số vàng của ai?',
+        camera: { theta: 0.12, phi: 1.12, radius: 21, target: [0.5, 5.2, 0] },
+        onEnter: () => setMode3D('sub', true)
+      },
+      {
+        title: 'Bước 3: Đắp bù thêm cho Zoro — Tại sao (Tổng + Hiệu) : 2 = Số lớn?',
+        desc: 'Nami cho mượn một khối vàng phát sáng màu xanh dương (+Hiệu) đắp lên đỉnh cột của Zoro. Bây giờ cả 2 cột đều cao bằng cột của Luffy!',
+        question: 'Tổng mới lúc này là (Tổng + Hiệu). Chia đôi (: 2) sẽ ra ngay phần của Luffy (Số lớn)!',
+        camera: { theta: -0.25, phi: 1.08, radius: 21, target: [-0.5, 5.8, 0] },
+        onEnter: () => setMode3D('add', true)
+      },
+      {
+        title: 'Bước 4 (Thử Phá #1): Cái bẫy chia đôi trước của Usopp 🤥',
+        desc: 'Usopp lấy Tổng chia 2 trước (1.000 : 2 = 500), rồi cho Luffy 500 + 200 = 700, còn Zoro 500 - 200 = 300. Nhìn cột 3D kìa: Luffy vọt lên 700, Zoro tụt xuống 300!',
+        question: '700 trừ 300 bằng mấy? Khoảng cách bị đội lên gấp đôi (400 thay vì 200) khiến Zoro nổi giận!',
+        camera: { theta: 0.35, phi: 1.02, radius: 24, target: [0, 5.5, 0] },
+        onEnter: () => setMode3D('usopp-trap', true)
+      },
+      {
+        title: 'Bước 5 (Thử Phá #2): Khi Tổng chẵn mà Hiệu lẻ — Zoro chém đôi đồng vàng! ⚔️',
+        desc: 'Nếu Tổng = 1.000 mà Hiệu = 155 (1 chẵn, 1 lẻ), thì Tổng + Hiệu = 1.155 không chia hết cho 2! Zoro phải rút kiếm chém vỡ đôi đồng vàng ở giữa!',
+        question: 'Vậy với số người, số thuyền hay số thanh kiếm không thể chẻ đôi, Tổng và Hiệu phải có tính chất gì?',
+        camera: { theta: -0.4, phi: 0.98, radius: 19, target: [0, 5.0, 1.5] },
+        onEnter: () => setMode3D('zoro-slice', true)
+      }
+    ];
+
+    let oceanMesh, sunnyShip, luffyChar, zoroChar, namiChar;
+    let luffyBaseStack, luffyDiffBlock, zoroBaseStack, zoroBorrowBlock;
+    let levelPlaneMesh, splitCoinGroup, swordSlashArc;
+
+    // Animated target positions & scales for 3D blocks
+    const animTargets = {
+      luffyBaseH: 4,
+      luffyDiffH: 2,
+      luffyDiffPos: new THREE.Vector3(-2.0, 5, 0),
+      zoroBaseH: 4,
+      zoroBorrowOpacity: 0,
+      zoroBorrowPos: new THREE.Vector3(2.0, 5, 0),
+      levelPlaneY: 4,
+      showSplitCoin: false
+    };
+
+    const app = BG3D.createApp({
+      skyColor: 0x0F253E,
+      fogDensity: 0.007,
+      initialTheta: 0.45,
+      initialPhi: 1.05,
+      initialRadius: 25,
+      initialTarget: new THREE.Vector3(0, 4.5, 0),
+      steps: STEPS,
+      onAnimate(dt, time) {
+        BG3D.models.updateOcean(oceanMesh, time);
+        if (sunnyShip) {
+          sunnyShip.position.y = Math.sin(time * 1.3) * 0.12;
+          sunnyShip.rotation.z = Math.sin(time * 0.9) * 0.012;
+        }
+        // Bobbing characters
+        if (luffyChar) luffyChar.position.y = 3.72 + Math.abs(Math.sin(time * 3.2)) * 0.18;
+        if (zoroChar) {
+          zoroChar.rotation.y = mode3D === 'usopp-trap' || mode3D === 'zoro-slice'
+            ? Math.sin(time * 12) * 0.35
+            : -0.35;
+        }
+
+        // Smoothly animate 3D gold stacks
+        if (luffyBaseStack) {
+          luffyBaseStack.scale.y += (animTargets.luffyBaseH - luffyBaseStack.scale.y) * 0.12;
+          luffyBaseStack.position.y = 3.75 + luffyBaseStack.scale.y / 2;
+        }
+        if (zoroBaseStack) {
+          zoroBaseStack.scale.y += (animTargets.zoroBaseH - zoroBaseStack.scale.y) * 0.12;
+          zoroBaseStack.position.y = 3.75 + zoroBaseStack.scale.y / 2;
+        }
+        if (luffyDiffBlock) {
+          luffyDiffBlock.scale.y += (animTargets.luffyDiffH - luffyDiffBlock.scale.y) * 0.12;
+          luffyDiffBlock.position.lerp(animTargets.luffyDiffPos, 0.12);
+        }
+        if (zoroBorrowBlock) {
+          zoroBorrowBlock.scale.y += (animTargets.luffyDiffH - zoroBorrowBlock.scale.y) * 0.12;
+          zoroBorrowBlock.position.lerp(animTargets.zoroBorrowPos, 0.12);
+          zoroBorrowBlock.material.opacity += (animTargets.zoroBorrowOpacity - zoroBorrowBlock.material.opacity) * 0.12;
+          zoroBorrowBlock.visible = zoroBorrowBlock.material.opacity > 0.03;
+        }
+        if (levelPlaneMesh) {
+          levelPlaneMesh.position.y += (animTargets.levelPlaneY - levelPlaneMesh.position.y) * 0.12;
+        }
+        if (splitCoinGroup) {
+          splitCoinGroup.visible = animTargets.showSplitCoin;
+          if (animTargets.showSplitCoin) {
+            splitCoinGroup.children[0].position.x = -0.55 - Math.abs(Math.sin(time * 2.5)) * 0.35;
+            splitCoinGroup.children[1].position.x = 0.55 + Math.abs(Math.sin(time * 2.5)) * 0.35;
+            swordSlashArc.rotation.z = time * 6;
+          }
+        }
+      }
+    });
+
+    function initScene() {
+      const scene = app.scene;
+
+      // 1. 3D Ocean
+      oceanMesh = BG3D.models.createOcean(200, 48);
+      scene.add(oceanMesh);
+
+      // 2. 3D Thousand Sunny Ship
+      sunnyShip = BG3D.models.createThousandSunny();
+      scene.add(sunnyShip);
+
+      // 3. Characters on deck (deck height is y = 3.72)
+      luffyChar = BG3D.models.createCharacter('luffy');
+      luffyChar.position.set(-4.2, 3.72, 1.2);
+      luffyChar.rotation.y = 0.4;
+      scene.add(luffyChar);
+
+      zoroChar = BG3D.models.createCharacter('zoro');
+      zoroChar.position.set(4.2, 3.72, 1.2);
+      zoroChar.rotation.y = -0.35;
+      scene.add(zoroChar);
+
+      namiChar = BG3D.models.createCharacter('nami');
+      namiChar.position.set(0, 3.72, -2.5);
+      scene.add(namiChar);
+
+      // 4. 3D Gold Treasure Columns on Deck
+      const goldMatLuffy = BG3D.models.mat(0xFFB703, { metalness: 0.55, roughness: 0.22 });
+      const goldMatZoro  = BG3D.models.mat(0x2A9D8F, { metalness: 0.45, roughness: 0.25 });
+      const diffMat      = BG3D.models.mat(0xE63946, { metalness: 0.35, roughness: 0.25, emissive: 0x330808 });
+      const borrowMat    = BG3D.models.mat(0x00B4D8, { transparent: true, opacity: 0, emissive: 0x003344 });
+
+      luffyBaseStack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1, 2.1), goldMatLuffy);
+      luffyBaseStack.position.set(-1.9, 5, 0.5);
+      luffyBaseStack.castShadow = true;
+      scene.add(luffyBaseStack);
+
+      luffyDiffBlock = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1, 2.15), diffMat);
+      luffyDiffBlock.position.set(-1.9, 8, 0.5);
+      luffyDiffBlock.castShadow = true;
+      scene.add(luffyDiffBlock);
+
+      zoroBaseStack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1, 2.1), goldMatZoro);
+      zoroBaseStack.position.set(1.9, 5, 0.5);
+      zoroBaseStack.castShadow = true;
+      scene.add(zoroBaseStack);
+
+      zoroBorrowBlock = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1, 2.15), borrowMat);
+      zoroBorrowBlock.position.set(1.9, 8, 0.5);
+      scene.add(zoroBorrowBlock);
+
+      // Laser comparison plane
+      levelPlaneMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 0.08, 2.8),
+        BG3D.models.mat(0xFFD166, { transparent: true, opacity: 0.42, emissive: 0xFFD166, emissiveIntensity: 0.4 })
+      );
+      levelPlaneMesh.position.set(0, 6, 0.5);
+      scene.add(levelPlaneMesh);
+
+      // 5. Split Coin 3D Group for Parity Break Mode (Zoro slicing odd coin)
+      splitCoinGroup = new THREE.Group();
+      splitCoinGroup.position.set(0, 5.4, 2.6);
+      const halfGeoL = new THREE.CylinderGeometry(1.1, 1.1, 0.3, 20, 1, false, 0, Math.PI);
+      halfGeoL.rotateX(Math.PI / 2);
+      const halfGeoR = new THREE.CylinderGeometry(1.1, 1.1, 0.3, 20, 1, false, Math.PI, Math.PI);
+      halfGeoR.rotateX(Math.PI / 2);
+      const coinMat = BG3D.models.mat(0xFFD166, { metalness: 0.7, roughness: 0.15 });
+      const halfL = new THREE.Mesh(halfGeoL, coinMat);
+      const halfR = new THREE.Mesh(halfGeoR, coinMat);
+      swordSlashArc = new THREE.Mesh(
+        new THREE.TorusGeometry(1.35, 0.06, 8, 24),
+        BG3D.models.mat(0x8CE0B0, { emissive: 0x38B000, emissiveIntensity: 0.8 })
+      );
+      splitCoinGroup.add(halfL, halfR, swordSlashArc);
+      splitCoinGroup.visible = false;
+      scene.add(splitCoinGroup);
+
+      // Tag Pickable 3D Objects ("Soi chi tiết")
+      app.tagPickable(luffyChar, {
+        tag: 'THUYỀN TRƯỞNG MŨ RƠM',
+        name: '👒 Monkey D. Luffy (Giữ Số Lớn)',
+        desc: 'Trong bài toán này, Luffy được chia nhiều kho báu hơn Zoro nên phần của Luffy là <strong>Số lớn</strong>.',
+        getMath: () => `Số lớn = (Tổng + Hiệu) : 2 = (${S} + ${D}) : 2 = <strong>${(S + D) / 2} triệu Berry</strong>`,
+        focusTarget: [-3.2, 5.2, 1.0],
+        focusRadius: 13
+      });
+
+      app.tagPickable(zoroChar, {
+        tag: 'KIẾM SĨ TAM KIẾM',
+        name: '⚔️ Roronoa Zoro (Giữ Số Bé)',
+        desc: 'Phần kho báu của Zoro ít hơn Luffy một đoạn đúng bằng <strong>Hiệu (D)</strong> nên phần của Zoro là <strong>Số bé</strong>.',
+        getMath: () => `Số bé = (Tổng - Hiệu) : 2 = (${S} - ${D}) : 2 = <strong>${(S - D) / 2} triệu Berry</strong>`,
+        focusTarget: [3.2, 5.2, 1.0],
+        focusRadius: 13
+      });
+
+      app.tagPickable(luffyDiffBlock, {
+        tag: 'KHỐI CHÊNH LỆCH 3D',
+        name: '🟧 Phần Hơn (Hiệu D)',
+        desc: 'Đây chính là phần Luffy nhiều hơn Zoro. Nếu nhấc khối này cất đi (Tổng - Hiệu), 2 cột sẽ bằng nhau!',
+        getMath: () => `Hiệu D = Số lớn - Số bé = <strong>${D} triệu Berry</strong>`,
+        focusTarget: [-1.5, 7.5, 0.5],
+        focusRadius: 14
+      });
+
+      app.tagPickable(luffyBaseStack, {
+        tag: 'CỘT KHO BÁU 3D',
+        name: '💰 Cột Vàng Của Luffy',
+        desc: 'Gồm phần bằng với Zoro cộng thêm khối Hiệu màu cam ở trên đỉnh.',
+        getMath: () => `Tổng của Luffy = ${(S - D) / 2} + ${D} = <strong>${(S + D) / 2} triệu Berry</strong>`,
+        focusTarget: [-1.9, 6.0, 0.5],
+        focusRadius: 15
+      });
+
+      app.tagPickable(zoroBaseStack, {
+        tag: 'CỘT KHO BÁU 3D',
+        name: '💎 Cột Vàng Của Zoro',
+        desc: 'Sau khi lấy (Tổng - Hiệu) chia đôi, ta tìm được ngay chiều cao cột vàng này!',
+        getMath: () => `Phần của Zoro = (${S} - ${D}) : 2 = <strong>${(S - D) / 2} triệu Berry</strong>`,
+        focusTarget: [1.9, 6.0, 0.5],
+        focusRadius: 15
+      });
+
+      // Add 3D Floating Callout Labels
+      app.addLabel({
+        styleClass: 'highlight',
+        getPos: () => [
+          luffyDiffBlock.position.x,
+          luffyDiffBlock.position.y + luffyDiffBlock.scale.y / 2 + 0.6,
+          luffyDiffBlock.position.z
+        ],
+        html: '',
+        onClick: () => app.openInspect(luffyDiffBlock.userData.pickMeta)
+      });
+
+      app.addLabel({
+        styleClass: '',
+        getPos: () => [-1.9, 3.75 + luffyBaseStack.scale.y / 2, 1.7],
+        html: '',
+        onClick: () => app.openInspect(luffyBaseStack.userData.pickMeta)
+      });
+
+      app.addLabel({
+        styleClass: 'green',
+        getPos: () => [1.9, 3.75 + zoroBaseStack.scale.y + 0.5, 0.5],
+        html: '',
+        onClick: () => app.openInspect(zoroBaseStack.userData.pickMeta)
+      });
+
+      updateSceneMath();
+    }
+
+    function onTreasureChange() {
+      S = parseInt(document.getElementById('slider-sum').value, 10);
+      D = parseInt(document.getElementById('slider-diff').value, 10);
+      if (D >= S) {
+        D = S - 100;
+        document.getElementById('slider-diff').value = D;
+      }
+      if (mode3D === 'zoro-slice') mode3D = 'normal';
+      updateSceneMath();
+    }
+
+    function setMode3D(m, fromStep) {
+      mode3D = m;
+      if (m === 'zoro-slice') {
+        S = 1000;
+        D = 155; // Odd difference with even sum!
+      } else {
+        S = parseInt(document.getElementById('slider-sum').value, 10);
+        D = parseInt(document.getElementById('slider-diff').value, 10);
+      }
+      updateSceneMath();
+    }
+
+    function updateSceneMath() {
+      document.getElementById('val-sum').textContent = S.toLocaleString('vi-VN');
+      document.getElementById('val-diff').textContent = D.toLocaleString('vi-VN');
+
+      const zoroVal = (S - D) / 2;
+      const luffyVal = (S + D) / 2;
+
+      // Convert values to 3D height units (100 Berry = 0.75 m in 3D)
+      const scaleUnit = 0.0075;
+      const zH = Math.max(0.8, zoroVal * scaleUnit);
+      const dH = Math.max(0.6, D * scaleUnit);
+
+      animTargets.showSplitCoin = (mode3D === 'zoro-slice');
+
+      if (mode3D === 'normal') {
+        animTargets.luffyBaseH = zH;
+        animTargets.zoroBaseH = zH;
+        animTargets.luffyDiffH = dH;
+        animTargets.luffyDiffPos.set(-1.9, 3.75 + zH + dH / 2, 0.5);
+        animTargets.zoroBorrowOpacity = 0;
+        animTargets.zoroBorrowPos.set(1.9, 3.75 + zH + dH / 2, 0.5);
+        animTargets.levelPlaneY = 3.75 + zH;
+      } else if (mode3D === 'sub') {
+        // Float the difference block off to the left side!
+        animTargets.luffyBaseH = zH;
+        animTargets.zoroBaseH = zH;
+        animTargets.luffyDiffH = dH;
+        animTargets.luffyDiffPos.set(-5.2, 6.8, -1.2);
+        animTargets.zoroBorrowOpacity = 0;
+        animTargets.levelPlaneY = 3.75 + zH;
+      } else if (mode3D === 'add') {
+        // Show glowing borrowed block on top of Zoro's stack!
+        animTargets.luffyBaseH = zH;
+        animTargets.zoroBaseH = zH;
+        animTargets.luffyDiffH = dH;
+        animTargets.luffyDiffPos.set(-1.9, 3.75 + zH + dH / 2, 0.5);
+        animTargets.zoroBorrowOpacity = 0.78;
+        animTargets.zoroBorrowPos.set(1.9, 3.75 + zH + dH / 2, 0.5);
+        animTargets.levelPlaneY = 3.75 + zH + dH;
+      } else if (mode3D === 'usopp-trap') {
+        // Usopp's wrong calculation: S/2 + D vs S/2 - D -> difference becomes 2*D!
+        const wrongZoro = Math.max(50, S / 2 - D);
+        const wzH = wrongZoro * scaleUnit;
+        const wdH = (2 * D) * scaleUnit;
+        animTargets.luffyBaseH = wzH;
+        animTargets.zoroBaseH = wzH;
+        animTargets.luffyDiffH = wdH;
+        animTargets.luffyDiffPos.set(-1.9, 3.75 + wzH + wdH / 2, 0.5);
+        animTargets.zoroBorrowOpacity = 0;
+        animTargets.levelPlaneY = 3.75 + wzH;
+      } else if (mode3D === 'zoro-slice') {
+        animTargets.luffyBaseH = zH;
+        animTargets.zoroBaseH = zH;
+        animTargets.luffyDiffH = dH;
+        animTargets.luffyDiffPos.set(-1.9, 3.75 + zH + dH / 2, 0.5);
+        animTargets.zoroBorrowOpacity = 0;
+        animTargets.levelPlaneY = 3.75 + zH;
+      }
+
+      // Update 3D floating labels
+      const domLabels = document.querySelectorAll('.label-3d');
+      if (domLabels.length >= 3) {
+        if (mode3D === 'usopp-trap') {
+          domLabels[0].innerHTML = `💥 Sai lệch gấp đôi: +${D * 2}M!`;
+          domLabels[1].innerHTML = `👒 Luffy (Sai): ${S / 2 + D}M`;
+          domLabels[2].innerHTML = `⚔️ Zoro (Bị thiệt): ${S / 2 - D}M`;
+        } else if (mode3D === 'sub') {
+          domLabels[0].innerHTML = `✂️ Đã cất Hiệu: -${D}M`;
+          domLabels[1].innerHTML = `👒 Cột còn lại: ${zoroVal}M`;
+          domLabels[2].innerHTML = `⚔️ Zoro: ${zoroVal}M (Bằng nhau!)`;
+        } else if (mode3D === 'add') {
+          domLabels[0].innerHTML = `🟧 Hiệu của Luffy: +${D}M`;
+          domLabels[1].innerHTML = `👒 Luffy (Số lớn): ${luffyVal}M`;
+          domLabels[2].innerHTML = `➕ Bù thêm +${D}M → Bằng ${luffyVal}M!`;
+        } else {
+          domLabels[0].innerHTML = `🟧 Hiệu D: +${D}M Berry`;
+          domLabels[1].innerHTML = `👒 Luffy: ${luffyVal}M Berry`;
+          domLabels[2].innerHTML = `⚔️ Zoro: ${zoroVal}M Berry`;
+        }
+      }
+
+      // Update live math readout
+      const box = document.getElementById('live-math-box');
+      if (mode3D === 'usopp-trap') {
+        box.innerHTML = `
+          <div class="hi-red">🤥 LỖI CHIA ĐÔI TRƯỚC CỦA USOPP:</div>
+          • Lấy Tổng chia 2: ${S} : 2 = ${S / 2}<br/>
+          • Đưa Luffy: ${S / 2} + ${D} = <span class="hi-red">${S / 2 + D}M</span><br/>
+          • Đưa Zoro: ${S / 2} - ${D} = <span class="hi-red">${S / 2 - D}M</span><br/>
+          ⚠️ Hiệu bị vọt lên: ${S / 2 + D} - ${S / 2 - D} = <span class="hi-yellow">${D * 2}M</span> (Gấp đôi ${D}M)!
+        `;
+      } else if (mode3D === 'zoro-slice') {
+        box.innerHTML = `
+          <div class="hi-red">⚔️ BÁO ĐỘNG LỆCH CHẴN - LẺ:</div>
+          • Tổng S = <span class="hi-yellow">1.000</span> (Chẵn) · Hiệu D = <span class="hi-red">155</span> (Lẻ)<br/>
+          • (1.000 + 155) : 2 = 1.155 : 2 = <span class="hi-red">577,5</span>!<br/>
+          • (1.000 - 155) : 2 = 845 : 2 = <span class="hi-red">422,5</span>!<br/>
+          👉 Zoro phải chém vỡ đôi đồng vàng ở giữa boong tàu!
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="hi-yellow">📐 CÔNG THỨC TỔNG - HIỆU (BÀI 25):</div>
+          • <strong>Số bé (Zoro):</strong><br/>
+          &nbsp;&nbsp;(${S} - ${D}) : 2 = ${S - D} : 2 = <span class="hi-green">${zoroVal}M Berry</span><br/>
+          • <strong>Số lớn (Luffy):</strong><br/>
+          &nbsp;&nbsp;(${S} + ${D}) : 2 = ${S + D} : 2 = <span class="hi-yellow">${luffyVal}M Berry</span><br/>
+          ✅ Kiểm tra: ${luffyVal} + ${zoroVal} = ${S}M | ${luffyVal} - ${zoroVal} = ${D}M
+        `;
+      }
+    }
+
+    initScene();
+  </script>
+</body>
+</html>

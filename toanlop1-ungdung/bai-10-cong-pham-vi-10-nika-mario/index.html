@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Bài 10 Lớp 1 (3D): Giao Hoán Là Gì? Tìm Số Còn Thiếu & Bẫy Số 0</title>
+  <link rel="stylesheet" href="../vendor/bg3d-lop1-kit.css?v=20261122-1" />
+</head>
+<body>
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <!-- Thanh điều hướng mỏng gọn ở mép trên -->
+  <header class="hud-topbar">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <a href="../index.html" class="hud-pill hud-back">⬅ Trang chủ</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge">Bài 10 · Tr.39–46</span>
+        <h1>Phép Cộng, Giao Hoán & Bẫy Số 0</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <button id="reading-mode-btn" class="tool-btn active" onclick="window.BG3D.voice.toggleReadingMode()">
+        📖 Đọc: BẬT
+      </button>
+      <button id="reading-speed-btn" class="tool-btn" onclick="window.BG3D.voice.toggleSlowMode()">
+        🐇 Đọc vừa
+      </button>
+      <button class="tool-btn reward-pill-btn" onclick="window.BG3D.reward.openTrophyModal()">
+        🏆 Kho Báu
+      </button>
+      <button id="alias-mode-btn" class="tool-btn" onclick="window.BG3D.alias.toggle()">
+        🏠 Ở Nhà
+      </button>
+    </div>
+  </header>
+
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="window._bg3dApp.closeInspect()">✕</button>
+    <div id="inspect-tag" class="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div id="inspect-name" class="inspect-name">Vật thể 3D</div>
+    <div id="inspect-body" class="inspect-body"></div>
+    <div id="inspect-math" class="inspect-math"></div>
+  </aside>
+
+  <!-- Thanh Chọn Trạm Mỏng Gọn -->
+  <section class="hud-step-card">
+    <div id="hud-step-dots" class="step-dots"></div>
+    <div class="step-header-row">
+      <div id="hud-step-title" class="step-title"></div>
+    </div>
+    <div id="hud-step-desc" class="step-desc" onclick="window._bg3dApp.speakCurrentStep(true)"></div>
+    <div id="hud-step-question" class="step-question" onclick="window._bg3dApp.speakCurrentStep(true)"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="window._bg3dApp.prevStep()">⬅ Trạm trước</button>
+      <button class="btn-3d primary" onclick="window._bg3dApp.nextStep()">Trạm tiếp theo ➡</button>
+    </div>
+  </section>
+
+  <!-- Thanh Dock Game 1 Hàng Ở Đáy (Chỉ hiện đúng 1-2 bước rõ ràng cho bé 6 tuổi) -->
+  <aside id="hud-right-panel" class="hud-right-panel">
+    <div class="panel-header">
+      <h2>⚡ Bàn Điều Khiển Toán 3D</h2>
+      <button class="btn-3d" style="min-height:34px;padding:4px 10px;font-size:14px;" onclick="speakEquationNow()">
+        🔊 Đọc phép tính
+      </button>
+    </div>
+    <div class="panel-body">
+      <div id="big-math-box" class="big-math-box" onclick="speakEquationNow()">
+        <div id="big-math-eq" class="big-math-equation">
+          <span class="num-a">2</span>
+          <span class="op-sign">+</span>
+          <span class="num-b">5</span>
+          <span class="eq-sign">=</span>
+          <span class="num-res">7</span>
+        </div>
+        <div id="big-math-sub" class="big-math-sub">
+          Chạm vào hộp phép tính để nghe giải thích!
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-group-title">
+          <span>📦 KHAY 10 NGĂN</span>
+          <span id="ten-frame-summary" style="color:#E85D1A;font-weight:900;">7 / 10</span>
+        </div>
+        <div id="ten-frame-grid" class="ten-frame-grid"></div>
+      </div>
+
+      <div id="station-controls"></div>
+    </div>
+  </aside>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-lop1-kit.js?v=20261122-1"></script>
+  <script>
+    'use strict';
+
+    // Trạng thái thiết kế tối giản, trực quan vật lý 3D cho bé 6 tuổi
+    const state = {
+      station: 0,
+
+      // TRẠM 1: THẾ NÀO LÀ GIAO HOÁN? (Đổi chỗ 2 nhóm trên bàn xoay 3D & Đổ bóng vào cùng 1 hộp)
+      commA: 2,
+      commB: 5,
+      commSwapped: false,
+      commTargetAngle: 0,
+      commCurrentAngle: 0,
+      commAnswered: false,
+      commBreakSockShoe: false,
+
+      // TRẠM 2: TÌM SỐ HẠNG CÒN THIẾU (a + [ ? ] = targetSum)
+      missA: 2,
+      missAdded: 0,
+      missTarget: 6,
+      missOverflow: false,
+
+      // TRẠM 3: PHÁ BẪY SỐ 0 CỦA IMU (a + 0 = a)
+      zeroA: 6,
+      zeroB: 0,
+      zeroMerged: false,
+      zeroAnswered: false,
+      zeroImuTrap: false,
+
+      // TRẠM 4: CỘNG LIÊN TIẾP 3 TẦNG TÊN LỬA (t1 + t2 + t3)
+      t1: 3,
+      t2: 2,
+      t3: 3,
+      rocketStep: 0 // 0: Chưa ghép | 1: Đã ghép 2 tầng đầu (t1+t2) | 2: Đã ghép cả 3 tầng
+    };
+
+    function speakEquationNow() {
+      const box = document.getElementById('big-math-box');
+      const eqText = document.getElementById('big-math-eq').innerText;
+      const subText = document.getElementById('big-math-sub').innerText;
+      window.BG3D.voice.speak(`${eqText}. ${subText}`, null, box, true);
+    }
+
+    let oceanMesh = null;
+    const stageGroup = new THREE.Group();
+    const itemsGroup = new THREE.Group();
+    const charsGroup = new THREE.Group();
+    const animatedObjects = [];
+    let turntableGroup = null;
+
+    const app = window.BG3D.createApp({
+      skyColor: 0x0F2540,
+      fogDensity: 0.006,
+      initialTheta: 0.0,
+      initialPhi: 0.96,
+      initialRadius: 20,
+      initialTarget: new THREE.Vector3(0, 1.5, 0),
+      audioBasePath: '../',
+      steps: [
+        {
+          title: 'Trạm 1: Giao Hoán Là Gì? (Xoay Bàn Lego 180° — Đổi Chỗ Tổng Không Đổi!)',
+          clipId: 'b10_step1',
+          voiceText: 'Trạm 1: Thế nào là Giao hoán? Con nhìn thanh gạch Lego trên bàn xoay giữa sân nhé: Bên trái có 2 khối xanh, bên phải có 5 khối cam, ghép liền nhau thành 7 khối. Con hãy bấm nút Xoay Bàn Đổi Chỗ 180 độ ở bên dưới để xem khi đổi chỗ thành 5 cộng 2 thì tổng bằng mấy nhé!',
+          desc: 'Trên bàn xoay có <b>1 thanh gạch Lego</b> gồm <b>2 khối Xanh</b> gắn với <b>5 khối Cam</b> (tổng là 7 khối). Con hãy bấm nút <b>🔄 Xoay Bàn Đổi Chỗ 180°</b> để nhìn tận mắt: khi đổi chỗ Trái ↔ Phải, thanh gạch có bị mất đi viên nào không?',
+          question: '2 + 5 bằng 7. Khi xoay đổi chỗ thành 5 + 2 thì bằng mấy?',
+          camera: { theta: 0.0, phi: 0.95, radius: 19, target: [0, 1.5, 0] },
+          onEnter() {
+            state.station = 0;
+            state.commA = 2;
+            state.commB = 5;
+            state.commSwapped = false;
+            state.commTargetAngle = 0;
+            state.commCurrentAngle = 0;
+            state.commAnswered = false;
+            state.commBreakSockShoe = false;
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 2: Gara Kho Báu — Tìm Số Còn Thiếu (2 + [ ? ] = 6)',
+          clipId: 'b10_step2',
+          voiceText: 'Trạm 2: Tìm số còn thiếu trong phép cộng. Trên sân có Luffy Nika và Mario. Khay kho báu cần đủ 6 khối, hiện đã có 2 khối xanh. Con hãy chạm vào các ô trống màu xanh lá hoặc bấm nút Thả thêm 1 khối cam cho đến khi đầy khít 6 ô nhé!',
+          desc: 'Khay kho báu có <b>6 ô</b>, đã có sẵn <b>2 khối Xanh</b>. Con hãy bấm <b>➕ Thả thêm 1 khối Cam</b> (hoặc chạm vào các ô trống màu xanh lá trên khay 3D) cho đến khi đầy khít cả 6 ô!',
+          question: 'Đã có 2 khối xanh, phải thêm mấy khối cam nữa mới đủ 6 khối?',
+          camera: { theta: 0.18, phi: 0.92, radius: 19.5, target: [0, 1.3, 0] },
+          onEnter() {
+            state.station = 1;
+            state.missA = 2;
+            state.missAdded = 0;
+            state.missTarget = 6;
+            state.missOverflow = false;
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 3: Phá Bẫy Số 0 Của Trùm Imu (6 + 0 = ?)',
+          clipId: 'b10_step3',
+          voiceText: 'Trạm 3: Phá bẫy số 0 của Trùm Imu. Giỏ bên trái của Pikachu có 6 quả cầu Pokéball. Giỏ bên phải của Trùm Imu trống rỗng, có 0 quả cầu. Con hãy bấm nút Gộp 2 giỏ lại rồi chọn xem 6 cộng 0 bằng mấy nhé!',
+          desc: 'Giỏ của <b>Pikachu</b> có <b>6 quả cầu Pokéball</b>. Giỏ của <b>Trùm Imu</b> trống rỗng (<b>0 quả</b>). Con hãy bấm <b>📥 Gộp 2 giỏ lại</b> rồi chọn đáp số đúng!',
+          question: 'Khi cộng thêm 0 (không thêm quả nào), số quả cầu có bị biến thành 0 như Imu lừa không?',
+          camera: { theta: -0.1, phi: 0.98, radius: 20, target: [0, 1.4, 0] },
+          onEnter() {
+            state.station = 2;
+            state.zeroA = 6;
+            state.zeroB = 0;
+            state.zeroMerged = false;
+            state.zeroAnswered = false;
+            state.zeroImuTrap = false;
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 4: Lắp Tên Lửa Cộng 3 Số Liên Tiếp (3 + 2 + 3)',
+          clipId: 'b10_step4',
+          voiceText: 'Trạm 4: Cộng liên tiếp 3 số cùng Zoro và Khủng Long. Trên sân có 3 cột gạch: 3 khối xanh, 2 khối vàng và 3 khối cam. Con hãy bấm Bước 1 để gộp 3 cộng 2 trước, rồi bấm Bước 2 để gộp tiếp với 3 nhé!',
+          desc: 'Khi cộng 3 số <b>3 + 2 + 3</b>: Bấm <b>Bước 1</b> để ghép 2 nhóm đầu tiên (<b>3 + 2 = 5</b>), sau đó bấm <b>Bước 2</b> để ghép tiếp nhóm thứ ba (<b>5 + 3 = ?</b>)!',
+          question: 'Ghép lần lượt từng bước giống hệt cách con ghi số nhỏ dưới phép tính trong vở!',
+          camera: { theta: 0.2, phi: 0.98, radius: 21, target: [0, 1.8, 0] },
+          onEnter() {
+            state.station = 3;
+            state.t1 = 3;
+            state.t2 = 2;
+            state.t3 = 3;
+            state.rocketStep = 0;
+            rebuildStation();
+          }
+        }
+      ],
+      onAnimate(dt, t) {
+        window.BG3D.models.updateOcean(oceanMesh, t);
+        if (turntableGroup) {
+          state.commCurrentAngle += (state.commTargetAngle - state.commCurrentAngle) * Math.min(1, dt * 6.5);
+          turntableGroup.rotation.y = state.commCurrentAngle;
+        }
+        animatedObjects.forEach((fn) => fn(dt, t));
+      }
+    });
+
+    oceanMesh = window.BG3D.models.createOcean(180, 40);
+    oceanMesh.position.y = -1.2;
+    app.scene.add(oceanMesh);
+
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(13.5, 14.5, 1.2, 36),
+      window.BG3D.models.mat(0xF3EFE6, { roughness: 0.45 })
+    );
+    platform.position.y = -0.6;
+    platform.receiveShadow = true;
+    app.scene.add(platform);
+
+    const rimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(13.6, 0.28, 12, 48),
+      window.BG3D.models.mat(0xFFB703, { metalness: 0.4, roughness: 0.25 })
+    );
+    rimRing.rotation.x = Math.PI / 2;
+    rimRing.position.y = 0.02;
+    app.scene.add(rimRing);
+
+    const sunny = window.BG3D.models.createThousandSunny();
+    sunny.position.set(-14, -0.8, -15);
+    sunny.rotation.y = 0.45;
+    sunny.scale.setScalar(0.95);
+    app.scene.add(sunny);
+
+    app.scene.add(stageGroup);
+    stageGroup.add(itemsGroup);
+    stageGroup.add(charsGroup);
+
+    function clearGroup(g) {
+      while (g.children.length > 0) g.remove(g.children[0]);
+    }
+
+    function updateTenFrame2D(blueCount, orangeCount, targetSlots = 10) {
+      const grid = document.getElementById('ten-frame-grid');
+      const summary = document.getElementById('ten-frame-summary');
+      if (!grid) return;
+      const totalFilled = blueCount + orangeCount;
+      if (summary) summary.textContent = `${totalFilled} / ${targetSlots}`;
+
+      let html = '';
+      for (let i = 0; i < 10; i++) {
+        let cls = 'ten-cell';
+        let txt = i + 1;
+        if (i < blueCount) {
+          cls += ' filled-a';
+          txt = i + 1;
+        } else if (i < blueCount + orangeCount) {
+          cls += ' filled-b';
+          txt = i + 1;
+        } else if (i < targetSlots) {
+          cls += ' empty-hint';
+          txt = '?';
+        }
+        html += `<div class="${cls}">${txt}</div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function rebuildStation() {
+      clearGroup(itemsGroup);
+      clearGroup(charsGroup);
+      app.clearPickables();
+      app.clearLabels();
+      animatedObjects.length = 0;
+      turntableGroup = null;
+
+      if (state.station === 0) {
+        buildStation1_CommutativeTurntable();
+      } else if (state.station === 1) {
+        buildStation2_MissingAddend();
+      } else if (state.station === 2) {
+        buildStation3_ZeroTrap();
+      } else {
+        buildStation4_ThreeAddendsRocket();
+      }
+    }
+
+    // ========================================================================
+    // TRẠM 1: THẾ NÀO LÀ GIAO HOÁN? (Bàn Xoay Thanh Gạch Lego 180° + Thử Phá Đi Giày Trước Tất Sau!)
+    // ========================================================================
+    function buildStation1_CommutativeTurntable() {
+      const M = window.BG3D.models;
+      const nika = M.createCharacter('nika');
+      nika.position.set(-7.2, 0, -2.2);
+      nika.rotation.y = 0.4;
+      const pikachu = M.createCharacter('pikachu');
+      pikachu.position.set(7.2, 0, -2.2);
+      pikachu.rotation.y = -0.4;
+      charsGroup.add(nika, pikachu);
+
+      // Bàn xoay tròn ở chính giữa sân khấu
+      turntableGroup = new THREE.Group();
+      turntableGroup.position.set(0, 0, 0.6);
+      turntableGroup.rotation.y = state.commCurrentAngle;
+      itemsGroup.add(turntableGroup);
+
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.6, 5.8, 0.35, 36),
+        M.mat(0x1E293B, { roughness: 0.35, metalness: 0.2 })
+      );
+      disc.position.y = 0.18;
+      turntableGroup.add(disc);
+
+      const discRim = new THREE.Mesh(
+        new THREE.TorusGeometry(5.65, 0.14, 10, 36),
+        M.mat(0xFFD166, { emissive: 0xFFB703, emissiveIntensity: 0.25 })
+      );
+      discRim.rotation.x = Math.PI / 2;
+      discRim.position.y = 0.35;
+      turntableGroup.add(discRim);
+
+      const totalBricks = state.commA + state.commB;
+      const spacing = 1.22;
+      const startX = -((totalBricks - 1) * spacing) / 2;
+
+      if (!state.commBreakSockShoe) {
+        // Thanh đế gắn liền cả (commA + commB) viên gạch thành 1 khối duy nhất!
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(totalBricks * spacing + 0.3, 0.22, 1.5),
+          M.mat(0x94A3B8)
+        );
+        rail.position.y = 0.45;
+        turntableGroup.add(rail);
+
+        for (let i = 0; i < totalBricks; i++) {
+          const isBlue = i < state.commA;
+          const brick = M.createLegoBrick(1, 1, 1.35, isBlue ? 0x1D70B8 : 0xE85D1A);
+          brick.scale.set(1.12, 1.15, 1.12);
+          brick.position.set(startX + i * spacing, 0.55, 0);
+          turntableGroup.add(brick);
+          const idxNum = i + 1;
+          app.tagPickable(brick, {
+            onTap() {
+              M.stampNumberOnCube(brick, idxNum, isBlue ? '#1D70B8' : '#E85D1A');
+              brick.position.y = 1.25;
+              setTimeout(() => { brick.position.y = 0.55; }, 240);
+              window.BG3D.voice.speakNumber(idxNum);
+            }
+          });
+        }
+      } else {
+        // CHẾ ĐỘ THỬ PHÁ GIAO HOÁN: Rô-bốt đi giày vào trước rồi mới trùm đôi tất đỏ ra ngoài giày!
+        const robot = M.createCharacter('robot');
+        robot.scale.setScalar(1.35);
+        robot.position.set(0, 0.36, 0);
+        // Trùm 2 chiếc tất đỏ khổng lồ ra ngoài đôi giày của Rô-bốt!
+        const sockGeo = new THREE.SphereGeometry(0.42, 14, 14);
+        const sockMat = M.mat(0xD93025, { emissive: 0xD93025, emissiveIntensity: 0.3 });
+        const sockL = new THREE.Mesh(sockGeo, sockMat);
+        sockL.position.set(-0.35, 0.25, 0.15);
+        const sockR = new THREE.Mesh(sockGeo, sockMat);
+        sockR.position.set(0.35, 0.25, 0.15);
+        robot.add(sockL, sockR);
+        turntableGroup.add(robot);
+        animatedObjects.push((dt, t) => {
+          robot.rotation.z = Math.sin(t * 10) * 0.16;
+          robot.position.y = 0.36 + Math.abs(Math.sin(t * 8)) * 0.4;
+        });
+      }
+
+      const leftNum = state.commSwapped ? state.commB : state.commA;
+      const rightNum = state.commSwapped ? state.commA : state.commB;
+      const leftClass = state.commSwapped ? 'num-b' : 'num-a';
+      const rightClass = state.commSwapped ? 'num-a' : 'num-b';
+
+      if (state.commBreakSockShoe) {
+        document.getElementById('big-math-eq').innerHTML = `
+          <span class="num-a">Đi Giày</span>
+          <span class="op-sign">➔</span>
+          <span class="num-b" style="color:#FF6B6B;">Đi Tất ❌</span>
+        `;
+        document.getElementById('big-math-sub').innerHTML =
+          `💥 THỬ PHÁ: Phép cộng đổi chỗ được (${state.commA}+${state.commB} = ${state.commB}+${state.commA}), nhưng đi giày trước rồi trùm tất ra ngoài hay phép trừ 7−2 đổi thành 2−7 là HỎNG NGAY!`;
+      } else if (!state.commSwapped) {
+        document.getElementById('big-math-eq').innerHTML = `
+          <span class="num-a">${state.commA}</span>
+          <span class="op-sign">+</span>
+          <span class="num-b">${state.commB}</span>
+          <span class="eq-sign">=</span>
+          <span class="num-res">${totalBricks}</span>
+        `;
+        document.getElementById('big-math-sub').innerHTML =
+          `Bên trái có ${state.commA} khối xanh, bên phải có ${state.commB} khối cam = ${totalBricks} khối. Hãy bấm Xoay Đổi Chỗ 180°!`;
+      } else {
+        document.getElementById('big-math-eq').innerHTML = `
+          <span class="${leftClass}">${leftNum}</span>
+          <span class="op-sign">+</span>
+          <span class="${rightClass}">${rightNum}</span>
+          <span class="eq-sign">=</span>
+          <span class="num-res">${state.commAnswered ? `${totalBricks} 🌟` : '?'}</span>
+        `;
+        document.getElementById('big-math-sub').innerHTML = state.commAnswered
+          ? `🌟 ĐÚNG RỒI! Vẫn chính là thanh gạch đó! Nên ${state.commA} + ${state.commB} = ${state.commB} + ${state.commA} = ${totalBricks} (Tính chất Giao Hoán)!`
+          : `Bàn vừa xoay đổi chỗ thành ${leftNum} + ${rightNum}! Không thêm hay bớt viên nào cả, đố con tổng bằng mấy?`;
+      }
+
+      updateTenFrame2D(state.commA, state.commB, 10);
+
+      const ctrl = document.getElementById('station-controls');
+      if (state.commSwapped && !state.commAnswered && !state.commBreakSockShoe) {
+        // Khi vừa xoay bàn xong, chỉ hiện 3 nút số to rõ để bé trả lời ngay!
+        ctrl.innerHTML = `
+          <div class="ctrl-group">
+            <div>
+              <button class="btn-3d green-btn" onclick="answerComm(${totalBricks})">✅ Vẫn bằng ${totalBricks}!</button>
+              <button class="btn-3d" onclick="answerComm(${totalBricks - 1})">Bằng ${totalBricks - 1}</button>
+              <button class="btn-3d blue-btn" onclick="rotateCommTurntable()">🔄 Xoay lại</button>
+            </div>
+          </div>
+        `;
+      } else {
+        ctrl.innerHTML = `
+          <div class="ctrl-group">
+            <div>
+              <button class="btn-3d blue-btn" onclick="rotateCommTurntable()">
+                🔄 Xoay Bàn Đổi Chỗ 180° (${leftNum}+${rightNum} ➔ ${rightNum}+${leftNum})
+              </button>
+              <button class="btn-3d ${state.commA===2&&state.commB===5?'primary':''}" onclick="setCommPair(2, 5)">2 và 5</button>
+              <button class="btn-3d ${state.commA===1&&state.commB===6?'primary':''}" onclick="setCommPair(1, 6)">1 và 6</button>
+              <button class="btn-3d ${state.commA===3&&state.commB===4?'primary':''}" onclick="setCommPair(3, 4)">3 và 4</button>
+              <button class="btn-3d break-btn" onclick="triggerCommBreak()">💥 Thử Phá: Cái gì KHÔNG đổi chỗ được?</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.rotateCommTurntable = function () {
+      state.commBreakSockShoe = false;
+      state.commSwapped = !state.commSwapped;
+      state.commTargetAngle = state.commSwapped ? Math.PI : 0;
+      window.BG3D.sfx.playWhoosh();
+      rebuildStation();
+      if (state.commSwapped && !state.commAnswered) {
+        window.BG3D.voice.speak(
+          `Con nhìn bàn xoay kìa! Vẫn chính là thanh gạch ${state.commA + state.commB} viên đó, chỉ xoay đầu ${state.commB} viên cam sang bên trái và ${state.commA} viên xanh sang bên phải thôi! Vậy ${state.commB} cộng ${state.commA} vẫn bằng mấy nhỉ?`,
+          null,
+          document.getElementById('big-math-box'),
+          true
+        );
+      } else {
+        window.BG3D.voice.speak(
+          `Đã xoay đổi chỗ thành ${state.commSwapped ? state.commB : state.commA} cộng ${state.commSwapped ? state.commA : state.commB}! Tổng vẫn bằng ${state.commA + state.commB}!`,
+          null,
+          null,
+          true
+        );
+      }
+    };
+
+    window.answerComm = function (chosen) {
+      const tot = state.commA + state.commB;
+      if (chosen === tot) {
+        state.commAnswered = true;
+        window.BG3D.sfx.playSuccess();
+        rebuildStation();
+        window.BG3D.voice.speak(
+          `Giỏi quá! Vì vẫn là những viên gạch đó, không thêm viên nào, không bớt viên nào, nên khi đổi chỗ ${state.commA} cộng ${state.commB} thành ${state.commB} cộng ${state.commA} thì kết quả VẪN BẰNG ${tot}! Đó chính là tính chất Giao hoán của phép cộng!`,
+          null,
+          document.getElementById('big-math-box'),
+          true
+        );
+      } else {
+        window.BG3D.sfx.playBreakAlarm();
+        window.BG3D.voice.speak('Con nhìn lại thanh gạch trên bàn xoay nhé: có viên gạch nào bị rơi mất đâu! Nên tổng số gạch vẫn giữ nguyên như cũ!', null, null, true);
+      }
+    };
+
+    window.setCommPair = function (a, b) {
+      state.commA = a;
+      state.commB = b;
+      state.commSwapped = false;
+      state.commTargetAngle = 0;
+      state.commCurrentAngle = 0;
+      state.commAnswered = false;
+      state.commBreakSockShoe = false;
+      rebuildStation();
+      window.BG3D.voice.speak(`Thanh gạch mới có ${a} khối xanh và ${b} khối cam, tổng cộng là ${a + b} khối. Con hãy bấm nút Xoay Bàn Đổi Chỗ 180 độ nhé!`, null, null, true);
+    };
+
+    window.triggerCommBreak = function () {
+      state.commBreakSockShoe = true;
+      window.BG3D.sfx.playBreakAlarm();
+      rebuildStation();
+      window.BG3D.voice.speak(
+        'Ha ha! Con nhìn Rô-bốt kìa! Bình thường phải đi tất trước rồi mới đi giày. Rô-bốt lại đổi chỗ, đi giày trước rồi mới trùm tất đỏ ra ngoài giày nên không đi được! Trong toán học cũng vậy: Phép CỘNG thì đổi chỗ hai số thoải mái, tổng vẫn bằng nhau. Nhưng phép TRỪ thì không đổi chỗ được đâu nhé!',
+        null,
+        document.getElementById('big-math-box'),
+        true
+      );
+    };
+
+    // ========================================================================
+    // TRẠM 2: TÌM SỐ HẠNG CÒN THIẾU (a + [ ? ] = c) — Thả từng khối có hiệu ứng rơi vật lý
+    // ========================================================================
+    function buildStation2_MissingAddend() {
+      const M = window.BG3D.models;
+      const nika = M.createCharacter('nika');
+      nika.position.set(-7.5, 0, -2.5);
+      nika.rotation.y = 0.45;
+      const mario = M.createCharacter('mario');
+      mario.position.set(7.5, 0, -2.5);
+      mario.rotation.y = -0.45;
+      const pipe = M.createWarpPipe(2.1, 0x2B9348);
+      pipe.position.set(5.6, 0, -3.2);
+      charsGroup.add(nika, mario, pipe);
+
+      const frameBase = new THREE.Mesh(
+        new THREE.BoxGeometry(11.6, 0.35, 5.2),
+        M.mat(0x1E293B, { roughness: 0.4 })
+      );
+      frameBase.position.set(0, 0.18, 0.8);
+      itemsGroup.add(frameBase);
+
+      for (let i = 0; i < 10; i++) {
+        const col = i % 5;
+        const row = Math.floor(i / 5);
+        const sx = -4.4 + col * 2.2;
+        const sz = -0.3 + row * 2.2;
+        const isActiveSlot = i < state.missTarget;
+
+        const slotMat = M.mat(
+          isActiveSlot ? 0x334155 : 0x0F172A,
+          {
+            emissive: isActiveSlot && i >= state.missA && i < state.missTarget ? 0x18864B : 0x000000,
+            emissiveIntensity: isActiveSlot && i >= state.missA ? 0.42 : 0
+          }
+        );
+        const slotMesh = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.16, 1.95), slotMat);
+        slotMesh.position.set(sx, 0.38, sz);
+        itemsGroup.add(slotMesh);
+
+        if (isActiveSlot && i >= state.missA) {
+          app.tagPickable(slotMesh, {
+            onTap() {
+              addMissingBlock(1);
+            }
+          });
+        }
+
+        if (i < state.missA) {
+          const brick = M.createLegoBrick(2, 2, 1.2, 0x1D70B8);
+          brick.scale.setScalar(0.82);
+          brick.position.set(sx, 0.45, sz);
+          itemsGroup.add(brick);
+        } else if (i < state.missA + state.missAdded) {
+          const isOverflow = i >= state.missTarget;
+          const brick = M.createLegoBrick(2, 2, 1.2, isOverflow ? 0xD93025 : 0xE85D1A);
+          brick.scale.setScalar(0.82);
+          const isNewest = i === state.missA + state.missAdded - 1;
+          brick.position.set(sx, isNewest ? 2.6 : 0.45, sz);
+          if (isNewest && !isOverflow) {
+            animatedObjects.push((dt) => {
+              if (brick.position.y > 0.45) {
+                brick.position.y = Math.max(0.45, brick.position.y - dt * 9.5);
+              }
+            });
+          } else if (isOverflow) {
+            animatedObjects.push((dt, t) => {
+              brick.position.y = 2.0 + Math.abs(Math.sin(t * 7 + i)) * 1.3;
+              brick.rotation.z = Math.sin(t * 9 + i) * 0.35;
+            });
+          }
+          itemsGroup.add(brick);
+        }
+      }
+
+      const sumNow = state.missA + state.missAdded;
+      const needed = state.missTarget - state.missA;
+      const isSolved = !state.missOverflow && sumNow === state.missTarget;
+
+      document.getElementById('big-math-eq').innerHTML = `
+        <span class="num-a">${state.missA}</span>
+        <span class="op-sign">+</span>
+        <span class="num-res" style="color:${isSolved ? '#8CE0B0' : '#FFB703'};">
+          ${state.missAdded === 0 ? '?' : state.missAdded}
+        </span>
+        <span class="eq-sign">=</span>
+        <span class="num-b" style="color:${state.missOverflow ? '#FF6B6B' : '#8CE0B0'};">
+          ${state.missOverflow ? sumNow : state.missTarget}
+        </span>
+      `;
+      document.getElementById('big-math-sub').innerHTML = state.missOverflow
+        ? `💥 QUÁ TẢI! Nếu lấy ${state.missA} + ${state.missTarget} = ${state.missA + state.missTarget} thì tràn mất khay ${state.missTarget} chỗ!`
+        : isSolved
+          ? `🌟 ĐÚNG RỒI! Đã thêm đúng ${needed} khối cam để đầy khít ${state.missTarget} chỗ: ${state.missA} + ${needed} = ${state.missTarget}!`
+          : `Đã có ${state.missA} khối xanh. Hãy thả thêm khối cam vào các ô sáng màu xanh lá cho đủ ${state.missTarget} khối!`;
+
+      updateTenFrame2D(state.missA, state.missAdded, state.missTarget);
+
+      const ctrl = document.getElementById('station-controls');
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d orange-btn" onclick="addMissingBlock(1)">➕ Thả thêm 1 khối cam</button>
+            <button class="btn-3d" onclick="addMissingBlock(-1)">➖ Bớt 1</button>
+            <button class="btn-3d ${state.missA===2&&state.missTarget===6?'primary':''}" onclick="setMissProb(2,6)">2+[?]=6</button>
+            <button class="btn-3d ${state.missA===1&&state.missTarget===5?'primary':''}" onclick="setMissProb(1,5)">1+[?]=5</button>
+            <button class="btn-3d ${state.missA===3&&state.missTarget===10?'primary':''}" onclick="setMissProb(3,10)">3+[?]=10</button>
+            <button class="btn-3d break-btn" onclick="triggerMissBreak()">💥 Thử Phá (${state.missA}+${state.missTarget})</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.addMissingBlock = function (delta) {
+      state.missOverflow = false;
+      state.missAdded = Math.max(0, Math.min(10 - state.missA, state.missAdded + delta));
+      rebuildStation();
+      if (state.missA + state.missAdded === state.missTarget) {
+        window.BG3D.sfx.playSuccess();
+        window.BG3D.voice.speak(`Đầy khít ${state.missTarget} ô rồi! Con đã thả thêm ${state.missAdded} khối cam! Vậy ${state.missA} cộng ${state.missAdded} bằng ${state.missTarget}!`, null, document.getElementById('big-math-box'), true);
+      } else {
+        window.BG3D.voice.speakNumber(state.missAdded);
+      }
+    };
+
+    window.setMissProb = function (a, target) {
+      state.missA = a;
+      state.missTarget = target;
+      state.missAdded = 0;
+      state.missOverflow = false;
+      rebuildStation();
+      window.BG3D.voice.speak(`Trong khay cần ${target} khối, đã có ${a} khối xanh. Con hãy bấm thả thêm khối cam cho đầy ${target} ô nhé!`, null, null, true);
+    };
+
+    window.triggerMissBreak = function () {
+      state.missOverflow = true;
+      state.missAdded = Math.min(10 - state.missA, state.missTarget);
+      window.BG3D.sfx.playBreakAlarm();
+      rebuildStation();
+      window.BG3D.voice.speak(
+        `Báo động quá tải! Khay chỉ có tất cả ${state.missTarget} chỗ thôi. Nếu con lấy ${state.missA} cộng luôn với ${state.missTarget} thì bị thừa ra ngoài! Chỉ cần thêm ${state.missTarget - state.missA} khối cam thôi nhé!`,
+        null,
+        document.getElementById('big-math-box'),
+        true
+      );
+    };
+
+    // ========================================================================
+    // TRẠM 3: PHÁ BẪY SỐ 0 CỦA IMU (Gộp giỏ có vật với giỏ rỗng 0 vật)
+    // ========================================================================
+    function buildStation3_ZeroTrap() {
+      const M = window.BG3D.models;
+      const pikachu = M.createCharacter('pikachu');
+      pikachu.position.set(-6.5, 0, -2.5);
+      pikachu.rotation.y = 0.35;
+      const imu = M.createCharacter('imu');
+      imu.position.set(6.5, 0, -2.5);
+      imu.rotation.y = -0.35;
+      charsGroup.add(pikachu, imu);
+
+      const leftX = state.zeroMerged ? 0 : -3.4;
+      const rightX = state.zeroMerged ? 0 : 3.4;
+
+      const trayLeft = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.3, 4.0), M.mat(0x1864AB));
+      trayLeft.position.set(leftX, 0.15, 0.8);
+      itemsGroup.add(trayLeft);
+
+      if (!state.zeroMerged) {
+        const trayRight = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.3, 4.0), M.mat(0x334155));
+        trayRight.position.set(rightX, 0.15, 0.8);
+        itemsGroup.add(trayRight);
+      }
+
+      const realSum = state.zeroA + state.zeroB;
+      for (let i = 0; i < realSum; i++) {
+        const col = i % 5;
+        const row = Math.floor(i / 5);
+        const ball = M.createPokeball(0.8);
+        ball.position.set(leftX - 2.0 + col * 1.0, 0.72, 0.15 + row * 1.25);
+        itemsGroup.add(ball);
+        const num = i + 1;
+        app.tagPickable(ball, {
+          onTap() {
+            window.BG3D.voice.speakNumber(num);
+          }
+        });
+      }
+
+      const shownRes = state.zeroImuTrap ? '0 ❌' : (state.zeroAnswered ? `${realSum} 🌟` : '?');
+      document.getElementById('big-math-eq').innerHTML = `
+        <span class="num-a">${state.zeroA}</span>
+        <span class="op-sign">+</span>
+        <span class="num-b">${state.zeroB}</span>
+        <span class="eq-sign">=</span>
+        <span class="num-res" style="color:${state.zeroImuTrap ? '#FF6B6B' : '#8CE0B0'};">${shownRes}</span>
+      `;
+      document.getElementById('big-math-sub').innerHTML = state.zeroImuTrap
+        ? `💥 BẪY CỦA IMU: Imu bảo "${state.zeroA} + 0 = 0" là SAI! ${realSum} quả cầu vẫn còn nguyên trên khay kìa!`
+        : state.zeroAnswered
+          ? `🌟 ĐÚNG RỒI! Cộng thêm 0 là không thêm quả nào, nên vẫn còn nguyên ${realSum} quả!`
+          : `Bấm Gộp 2 giỏ lại rồi chọn xem ${state.zeroA} + ${state.zeroB} bằng mấy nhé!`;
+
+      updateTenFrame2D(state.zeroA, state.zeroB, 10);
+
+      const ctrl = document.getElementById('station-controls');
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d blue-btn" onclick="mergeZeroTrays()">📥 Gộp 2 giỏ lại</button>
+            <button class="btn-3d green-btn" onclick="answerZeroNow(${realSum})">✅ Bằng ${realSum}</button>
+            <button class="btn-3d break-btn" onclick="triggerZeroTrapNow()">💥 Chọn = 0 (Bẫy Imu)</button>
+            <button class="btn-3d" onclick="setZeroPair(2, 0)">2+0=?</button>
+            <button class="btn-3d" onclick="setZeroPair(0, 10)">0+10=?</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.mergeZeroTrays = function () {
+      state.zeroMerged = true;
+      state.zeroImuTrap = false;
+      window.BG3D.sfx.playWhoosh();
+      rebuildStation();
+      window.BG3D.voice.speak(`Đã đổ giỏ rỗng 0 quả vào giỏ ${state.zeroA + state.zeroB} quả! Con nhìn xem trong giỏ có tất cả mấy quả cầu?`, null, null, true);
+    };
+
+    window.answerZeroNow = function (ans) {
+      state.zeroMerged = true;
+      state.zeroAnswered = true;
+      state.zeroImuTrap = false;
+      window.BG3D.sfx.playSuccess();
+      rebuildStation();
+      window.BG3D.voice.speak(`Giỏi lắm! ${state.zeroA} cộng ${state.zeroB} bằng ${ans}! Cộng với 0 thì số lượng giữ nguyên không đổi!`, null, document.getElementById('big-math-box'), true);
+    };
+
+    window.triggerZeroTrapNow = function () {
+      state.zeroImuTrap = true;
+      state.zeroAnswered = false;
+      window.BG3D.sfx.playBreakAlarm();
+      rebuildStation();
+      window.BG3D.voice.speak(`Bị Trùm Imu lừa rồi! Có ${state.zeroA + state.zeroB} quả cầu, thêm 0 quả thì không hề mất đi quả nào cả, vẫn còn nguyên ${state.zeroA + state.zeroB} quả nhé!`, null, document.getElementById('big-math-box'), true);
+    };
+
+    window.setZeroPair = function (a, b) {
+      state.zeroA = a;
+      state.zeroB = b;
+      state.zeroMerged = false;
+      state.zeroAnswered = false;
+      state.zeroImuTrap = false;
+      rebuildStation();
+      window.BG3D.voice.speak(`Đề bài mới: ${a} cộng ${b} bằng mấy?`, null, null, true);
+    };
+
+    // ========================================================================
+    // TRẠM 4: CỘNG LIÊN TIẾP 3 TẦNG TÊN LỬA (3 + 2 + 3) — Ghép từng bước 1 -> 2
+    // ========================================================================
+    function buildStation4_ThreeAddendsRocket() {
+      const M = window.BG3D.models;
+      const zoro = M.createCharacter('zoro');
+      zoro.position.set(-7.2, 0, -2.2);
+      zoro.rotation.y = 0.4;
+      const dino = M.createDino(0x2B9348, 1.05);
+      dino.position.set(7.2, 0, -2.2);
+      dino.rotation.y = -0.4;
+      charsGroup.add(zoro, dino);
+
+      const midSum = state.t1 + state.t2;
+      const totalSum = midSum + state.t3;
+
+      // Khi rocketStep = 0: 3 cột đứng rời nhau (-4, 0, +4)
+      // Khi rocketStep = 1: Cột 1 và Cột 2 chập vào nhau ở x = -2 tạo thành cột cao (t1 + t2 = 5), Cột 3 ở x = +3
+      // Khi rocketStep = 2: Cả 3 cột chồng lên nhau thành 1 tháp tên lửa cao (t1 + t2 + t3 = 8) ở chính giữa x = 0!
+      for (let i = 0; i < state.t1; i++) {
+        const b = M.createLegoBrick(2, 2, 0.9, 0x1D70B8);
+        const px = state.rocketStep === 0 ? -4.0 : (state.rocketStep === 1 ? -2.0 : 0);
+        const py = 0.1 + i * 0.95;
+        b.position.set(px, py, 0.6);
+        itemsGroup.add(b);
+      }
+
+      for (let i = 0; i < state.t2; i++) {
+        const b = M.createLegoBrick(2, 2, 0.9, 0xFFB703);
+        const px = state.rocketStep === 0 ? 0.0 : (state.rocketStep === 1 ? -2.0 : 0);
+        const py = state.rocketStep === 0 ? (0.1 + i * 0.95) : (0.1 + (state.t1 + i) * 0.95);
+        b.position.set(px, py, 0.6);
+        itemsGroup.add(b);
+      }
+
+      for (let i = 0; i < state.t3; i++) {
+        const b = M.createLegoBrick(2, 2, 0.9, 0xE85D1A);
+        const px = state.rocketStep < 2 ? 4.0 : 0;
+        const py = state.rocketStep < 2 ? (0.1 + i * 0.95) : (0.1 + (midSum + i) * 0.95);
+        b.position.set(px, py, 0.6);
+        itemsGroup.add(b);
+      }
+
+      document.getElementById('big-math-eq').innerHTML = `
+        <span class="num-a">${state.t1}</span>
+        <span class="op-sign">+</span>
+        <span class="num-b">${state.t2}</span>
+        <span class="op-sign">+</span>
+        <span class="num-a" style="color:#FF922B;">${state.t3}</span>
+        <span class="eq-sign">=</span>
+        <span class="num-res">${state.rocketStep === 2 ? `${totalSum} 🌟` : (state.rocketStep === 1 ? `${midSum} + ${state.t3}` : '?')}</span>
+      `;
+      document.getElementById('big-math-sub').innerHTML = state.rocketStep === 0
+        ? `Bấm Bước 1 để gộp 2 cột đầu (${state.t1} + ${state.t2}) trước nhé!`
+        : state.rocketStep === 1
+          ? `Bước 1 xong: ${state.t1} + ${state.t2} = ${midSum}! Bây giờ bấm Bước 2 để cộng tiếp ${midSum} + ${state.t3}!`
+          : `🌟 HOÀN THÀNH! (${state.t1} + ${state.t2} = ${midSum}), rồi ${midSum} + ${state.t3} = ${totalSum}!`;
+
+      updateTenFrame2D(midSum, state.t3, 10);
+
+      const ctrl = document.getElementById('station-controls');
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d blue-btn" onclick="stepRocket(1)">1️⃣ Bước 1: Gộp ${state.t1} + ${state.t2}</button>
+            <button class="btn-3d orange-btn" onclick="stepRocket(2)">2️⃣ Bước 2: Gộp tiếp + ${state.t3}</button>
+            <button class="btn-3d" onclick="setRocketNums(3,2,3)">3+2+3</button>
+            <button class="btn-3d" onclick="setRocketNums(4,2,4)">4+2+4</button>
+            <button class="btn-3d green-btn" onclick="window.BG3D.reward.openTrophyModal()">🏆 Mở Kho Báu</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.stepRocket = function (st) {
+      state.rocketStep = st;
+      const mid = state.t1 + state.t2;
+      const tot = mid + state.t3;
+      rebuildStation();
+      if (st === 1) {
+        window.BG3D.sfx.playCountNote(mid);
+        window.BG3D.voice.speak(`Bước 1: Ghép cột ${state.t1} với cột ${state.t2} được ${mid} khối! Giờ con bấm Bước 2 để ghép tiếp ${state.t3} khối nữa nhé!`, null, document.getElementById('big-math-box'), true);
+      } else {
+        window.BG3D.sfx.playSuccess();
+        window.BG3D.voice.speak(`Bước 2: ${mid} khối ghép thêm ${state.t3} khối thành tháp cao ${tot} khối! Vậy ${state.t1} cộng ${state.t2} cộng ${state.t3} bằng ${tot}!`, null, document.getElementById('big-math-box'), true);
+      }
+    };
+
+    window.setRocketNums = function (a, b, c) {
+      state.t1 = a;
+      state.t2 = b;
+      state.t3 = c;
+      state.rocketStep = 0;
+      rebuildStation();
+      window.BG3D.voice.speak(`Đề bài mới: ${a} cộng ${b} cộng ${c}. Con hãy bấm Bước 1 để ghép hai số đầu tiên trước nhé!`, null, null, true);
+    };
+
+    window._onAliasChange = function () {
+      rebuildStation();
+    };
+  </script>
+</body>
+</html>

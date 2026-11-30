@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Góc & Đường Thẳng Vuông Góc, Song Song — Đại Pháo Usopp & Franky (One Piece)</title>
+  <link rel="stylesheet" href="../vendor/bg3d-kit.css" />
+</head>
+<body>
+
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <header class="hud-topbar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="../index.html" class="hud-pill hud-back">← Về Trạm Kỹ Sư Nhí</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge" style="background:var(--accent-blue);">3D · Hình học & Góc</span>
+        <h1>⚔️ Đại Pháo 3D Của Usopp & Xưởng Tàu Franky: Góc Nhọn, Vuông, Tù, Bẹt & Song Song</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <div class="speed-group">
+        <button class="speed-btn" data-speed="0" onclick="_bg3dApp.setSpeed(0)">⏸</button>
+        <button class="speed-btn" data-speed="0.5" onclick="_bg3dApp.setSpeed(0.5)">0.5×</button>
+        <button class="speed-btn active" data-speed="1" onclick="_bg3dApp.setSpeed(1)">1×</button>
+        <button class="speed-btn" data-speed="2" onclick="_bg3dApp.setSpeed(2)">2×</button>
+      </div>
+      <button class="tool-btn" onclick="_bg3dApp.resetCamera()">🎥 Góc toàn cảnh</button>
+      <button class="tool-btn" onclick="toggleRightPanel()">📋 Bảng điều khiển</button>
+    </div>
+  </header>
+
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="_bg3dApp.closeInspect()">×</button>
+    <div class="inspect-tag" id="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div class="inspect-name" id="inspect-name"></div>
+    <div class="inspect-body" id="inspect-body"></div>
+    <div class="inspect-math" id="inspect-math"></div>
+  </aside>
+
+  <section class="hud-step-card">
+    <div class="step-dots" id="hud-step-dots"></div>
+    <div class="step-title" id="hud-step-title"></div>
+    <div class="step-desc" id="hud-step-desc"></div>
+    <div class="step-question" id="hud-step-question"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="_bg3dApp.prevStep()">← Bước trước</button>
+      <span style="font-size:12px; color:var(--bg-muted);">💡 Bấm vào Pháo 3D, Tàu Địch hoặc Cột Buồm để soi</span>
+      <button class="btn-3d primary" onclick="_bg3dApp.nextStep()">Bước tiếp theo →</button>
+    </div>
+  </section>
+
+  <aside class="hud-right-panel" id="right-panel">
+    <div class="panel-header">
+      <h2>🎯 Bàn Điều Khiển Góc & Kết Cấu 3D</h2>
+      <span style="font-size:12px; font-weight:700; color:var(--accent-blue);">Usopp & Franky</span>
+    </div>
+    <div class="panel-body">
+      <div class="ctrl-group">
+        <div class="ctrl-group-title">
+          <span>1. Góc Bắn Đại Pháo 3D (15° → 180°)</span>
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>📐 Góc nâng nòng pháo:</span> <strong id="val-cannon">45°</strong></label>
+          <input type="range" id="slider-cannon" min="15" max="180" step="5" value="45" oninput="onAngleChange()" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+          <button class="btn-3d" onclick="quickAngle(45)">🎯 45° (Góc nhọn)</button>
+          <button class="btn-3d" onclick="quickAngle(90)">∟ 90° (Góc vuông)</button>
+          <button class="btn-3d" onclick="quickAngle(135)">↩️ 135° (Góc tù)</button>
+          <button class="btn-3d" onclick="quickAngle(180)">↔️ 180° (Góc bẹt)</button>
+        </div>
+        <button class="btn-3d green-btn" style="margin-top:8px;" onclick="fireCannon3D()">
+          🔥 BẤM KHAI HỎA ĐẠI PHÁO 3D!
+        </button>
+      </div>
+
+      <div class="ctrl-group" style="border-color:rgba(201,53,43,0.35); background:#FFF5F5;">
+        <div class="ctrl-group-title" style="color:var(--accent-red);">
+          <span>💥 2. Thử Phá Kết Cấu Tàu Của Franky</span>
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>⛵ Góc Cột buồm (Chuẩn 90°):</span> <strong id="val-mast">90°</strong></label>
+          <input type="range" id="slider-mast" min="65" max="115" step="5" value="90" oninput="onFrankyChange()" />
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>🛤️ Độ lệch 2 thanh ray (Chuẩn 0°):</span> <strong id="val-rail">0°</strong></label>
+          <input type="range" id="slider-rail" min="0" max="10" step="1" value="0" oninput="onFrankyChange()" />
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="btn-3d break-btn" onclick="setFrankyBreak(70, 7)">💥 Làm lệch Cột & Ray!</button>
+          <button class="btn-3d" onclick="setFrankyBreak(90, 0)">🔧 Chuẩn 90° & 0°</button>
+        </div>
+      </div>
+
+      <div class="math-readout" id="live-angle-math"></div>
+    </div>
+  </aside>
+
+  <div class="camera-hint">🖱️ Kéo chuột để xoay 360° nhìn đường đạn pháo 3D bay qua biển · Bấm "🔥 Khai hỏa" để bắn tàu hải tặc!</div>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-kit.js"></script>
+  <script>
+    function toggleRightPanel() {
+      document.getElementById('right-panel').classList.toggle('collapsed');
+    }
+
+    let cannonDeg = 45;
+    let mastDeg = 90;
+    let railSkew = 0;
+
+    let oceanMesh, sunnyShip, mastPivot, cannonBarrelPivot, trajectoryTube;
+    let enemyShip, cannonBallMesh, railL, railR, intersectionMarker;
+    let ballFlight = { active: false, t: 0, points: [] };
+
+    const STEPS = [
+      {
+        title: 'Bước 1: Góc Nhọn (45° < 90°) — Tầm bắn đại pháo xa nhất!',
+        desc: 'Trên mũi tàu Thousand Sunny, Usopp nâng khẩu đại pháo 3D lên góc nhọn 45° (bằng nửa góc vuông). Đường cong màu vàng trong không gian 3D chính là quỹ đạo viên đạn bay trúng Tàu Hải Tặc Địch!',
+        question: 'Con hãy bấm nút "🔥 Khai hỏa đại pháo 3D" để xem viên đạn bay trúng tàu địch!',
+        camera: { theta: 0.25, phi: 1.12, radius: 34, target: [8, 4, 0] },
+        onEnter: () => { quickAngle(45); setFrankyBreak(90, 0); fireCannon3D(); }
+      },
+      {
+        title: 'Bước 2 (Thử Phá): Góc Vuông (90°) — Điều gì xảy ra khi bắn thẳng đứng?',
+        desc: 'Khi Usopp nâng nòng pháo lên đúng Góc vuông 90° (vuông góc với mặt boong tàu), viên đạn bay thẳng đứng lên trời rồi rơi ngược xuống trúng ngay boong tàu mình!',
+        question: 'Tại sao bắn góc vuông 90° lại có tầm xa ngang bằng 0 mét?',
+        camera: { theta: 0.55, phi: 1.05, radius: 26, target: [3, 7, 0] },
+        onEnter: () => { quickAngle(90); fireCannon3D(); }
+      },
+      {
+        title: 'Bước 3: Góc Tù (> 90°) và Góc Bẹt (180°) — Pháo quay ngược về đuôi tàu!',
+        desc: 'Khi góc mở lớn hơn 90° (ví dụ 135°), đó là Góc tù. Nòng pháo ngả ngược về phía sau lưng và bắn về phía đuôi tàu! Còn ở 180° (Góc bẹt), hai cạnh tạo thành 1 đường thẳng.',
+        question: 'Muốn bắn về phía trước mũi tàu, góc nâng bắt buộc phải là loại góc nào?',
+        camera: { theta: -0.35, phi: 1.08, radius: 28, target: [0, 5, 0] },
+        onEnter: () => { quickAngle(135); fireCannon3D(); }
+      },
+      {
+        title: 'Bước 4 (Thử Phá Kỹ Thuật): Cột Buồm Không Vuông Góc & Ray Không Song Song!',
+        desc: 'Kỹ sư Franky cần Cột buồm vuông góc (90°) với sàn tàu và 2 thanh ray trượt màu xanh phải Song song (lệch 0°). Hãy nhìn khi cột buồm nghiêng 70° và 2 thanh ray lệch 7° cắt nhau tại quả cầu đỏ!',
+        question: 'Hai đường thẳng song song có bao giờ cắt nhau như 2 thanh ray bị lệch kia không?',
+        camera: { theta: 0.75, phi: 0.92, radius: 26, target: [-2, 4, 4] },
+        onEnter: () => { setFrankyBreak(70, 7); }
+      }
+    ];
+
+    const app = BG3D.createApp({
+      skyColor: 0x0D1F33,
+      fogDensity: 0.006,
+      initialTheta: 0.25,
+      initialPhi: 1.12,
+      initialRadius: 34,
+      initialTarget: new THREE.Vector3(8, 4, 0),
+      steps: STEPS,
+      onAnimate(dt, time) {
+        BG3D.models.updateOcean(oceanMesh, time);
+
+        if (enemyShip) {
+          enemyShip.position.y = Math.sin(time * 1.6 + 1) * 0.18;
+        }
+
+        // Animate cannonball along 3D trajectory points
+        if (ballFlight.active && ballFlight.points.length > 1) {
+          ballFlight.t += dt * 0.85;
+          if (ballFlight.t >= 1) {
+            ballFlight.t = 0; // loop smoothly when active
+          }
+          const idxFloat = ballFlight.t * (ballFlight.points.length - 1);
+          const idx = Math.floor(idxFloat);
+          const frac = idxFloat - idx;
+          const p1 = ballFlight.points[idx];
+          const p2 = ballFlight.points[Math.min(ballFlight.points.length - 1, idx + 1)];
+          cannonBallMesh.position.lerpVectors(p1, p2, frac);
+          cannonBallMesh.visible = true;
+        }
+      }
+    });
+
+    function initScene() {
+      const scene = app.scene;
+      oceanMesh = BG3D.models.createOcean(240, 48);
+      scene.add(oceanMesh);
+
+      // Thousand Sunny at (-4, 0, 0)
+      sunnyShip = BG3D.models.createThousandSunny();
+      sunnyShip.position.set(-4, 0, 0);
+      scene.add(sunnyShip);
+
+      // Find the mast inside sunnyShip or add an interactive mast pivot
+      // In createThousandSunny, child 4 is mast, child 5 is sail, child 6 is nest
+      mastPivot = new THREE.Group();
+      mastPivot.position.set(-4, 3.65, 0);
+      scene.add(mastPivot);
+      // Hide static mast on sunnyShip and put interactive mast on mastPivot
+      sunnyShip.children[4].visible = false;
+      sunnyShip.children[5].visible = false;
+      sunnyShip.children[6].visible = false;
+
+      const mastMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.34, 11, 16),
+        BG3D.models.mat(0x8D5B4C)
+      );
+      mastMesh.position.y = 5.5;
+      const sailMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 5.2, 6.8),
+        BG3D.models.mat(0xFAF7F0)
+      );
+      sailMesh.position.set(0.3, 6.0, 0);
+      mastPivot.add(mastMesh, sailMesh);
+      BG3D.models.enableShadows(mastPivot);
+
+      // Usopp & Zoro & Franky on deck
+      const usopp = BG3D.models.createCharacter('usopp');
+      usopp.position.set(0.2, 3.72, 1.4);
+      usopp.rotation.y = Math.PI / 2;
+      scene.add(usopp);
+
+      const franky = BG3D.models.createCharacter('franky');
+      franky.position.set(-5.8, 3.72, 2.2);
+      scene.add(franky);
+
+      // 3D Protractor Ring & Cannon Pivot at Bow (x = 2.0, y = 4.2, z = 0)
+      const cannonBasePos = new THREE.Vector3(2.0, 4.2, 0);
+      const protractorGeo = new THREE.RingGeometry(3.2, 3.8, 36, 1, 0, Math.PI);
+      const protractorMat = new THREE.MeshBasicMaterial({
+        color: 0xFFD166,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.45
+      });
+      const protractorMesh = new THREE.Mesh(protractorGeo, protractorMat);
+      protractorMesh.position.copy(cannonBasePos);
+      scene.add(protractorMesh);
+
+      // 90 deg vertical reference rod
+      const ref90 = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.05, 4.2, 8),
+        new THREE.MeshBasicMaterial({ color: 0x7CC6FE })
+      );
+      ref90.position.set(cannonBasePos.x, cannonBasePos.y + 2.1, 0);
+      scene.add(ref90);
+
+      cannonBarrelPivot = new THREE.Group();
+      cannonBarrelPivot.position.copy(cannonBasePos);
+      const barrel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.52, 3.6, 18),
+        BG3D.models.mat(0xD9531E, { metalness: 0.5, roughness: 0.25 })
+      );
+      barrel.rotation.z = -Math.PI / 2;
+      barrel.position.x = 1.8;
+      cannonBarrelPivot.add(barrel);
+      scene.add(cannonBarrelPivot);
+
+      // Glowing 3D Cannonball
+      cannonBallMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.55, 16, 16),
+        BG3D.models.mat(0xFF9F1C, { emissive: 0xFF5400, emissiveIntensity: 0.9 })
+      );
+      scene.add(cannonBallMesh);
+
+      // Enemy Pirate Ship at x = 22 (target for 45 deg max range!)
+      enemyShip = new THREE.Group();
+      enemyShip.position.set(22, 0, 0);
+      const eHull = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 2.1, 2.8, 18),
+        BG3D.models.mat(0x2B2D42)
+      );
+      eHull.scale.set(1.6, 1, 0.9);
+      eHull.position.y = 1.4;
+      const eMast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.25, 8.5, 12),
+        BG3D.models.mat(0x3D2B1F)
+      );
+      eMast.position.y = 5.5;
+      const eSail = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 4.0, 5.0),
+        BG3D.models.mat(0x1A1A1D)
+      );
+      eSail.position.y = 6.2;
+      enemyShip.add(eHull, eMast, eSail);
+      BG3D.models.enableShadows(enemyShip);
+      scene.add(enemyShip);
+
+      // Franky's 2 Dock Rails on the side (z = 5.5 and z = 8.0)
+      railL = new THREE.Mesh(
+        new THREE.BoxGeometry(16, 0.28, 0.35),
+        BG3D.models.mat(0x00B4D8, { metalness: 0.6 })
+      );
+      railL.position.set(-2, 1.2, 5.5);
+      scene.add(railL);
+
+      railR = new THREE.Mesh(
+        new THREE.BoxGeometry(16, 0.28, 0.35),
+        BG3D.models.mat(0x00B4D8, { metalness: 0.6 })
+      );
+      railR.position.set(-2, 1.2, 8.2);
+      scene.add(railR);
+
+      intersectionMarker = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65, 16, 16),
+        BG3D.models.mat(0xE63946, { emissive: 0xE63946, emissiveIntensity: 0.8 })
+      );
+      intersectionMarker.visible = false;
+      scene.add(intersectionMarker);
+
+      // Tag Pickable 3D Objects
+      app.tagPickable(cannonBarrelPivot, {
+        tag: 'ĐẠI PHÁO MŨI TÀU 3D',
+        name: '🎯 Khẩu Pháo Gaon Cannon',
+        desc: 'Xoay quanh tâm thước đo góc từ 0° đến 180°. Ở góc nhọn 45°, viên đạn đạt tầm xa lớn nhất (trúng tàu địch ở cách 20m mô phỏng / 500m thực tế).',
+        getMath: () => `Góc hiện tại: <strong>${cannonDeg}°</strong> (${cannonDeg < 90 ? 'Góc nhọn' : cannonDeg === 90 ? 'Góc vuông' : cannonDeg < 180 ? 'Góc tù' : 'Góc bẹt'})`,
+        focusTarget: [2, 4.5, 0],
+        focusRadius: 15
+      });
+
+      app.tagPickable(mastPivot, {
+        tag: 'KẾT CẤU CỘT BUỒM 3D',
+        name: '⛵ Cột Buồm Chính Tàu Sunny',
+        desc: 'Phải vuông góc (90°) với mặt sàn tàu để dây chằng 2 bên cân bằng.',
+        getMath: () => `Góc với sàn tàu: <strong>${mastDeg}°</strong> và <strong>${180 - mastDeg}°</strong>`,
+        focusTarget: [-4, 8, 0],
+        focusRadius: 18
+      });
+
+      app.tagPickable(enemyShip, {
+        tag: 'MỤC TIÊU HẢI CHIẾN',
+        name: '🏴‍☠️ Tàu Chiến Hải Tặc Địch',
+        desc: 'Nằm ở cự ly cực đại phía trước mũi tàu. Chỉ khi bắn ở Góc nhọn ~45° đạn mới bay tới đây!',
+        getMath: () => `Khoảng cách: <strong>500 m</strong> (Tương ứng góc bắn tối ưu 45°)`,
+        focusTarget: [22, 3, 0],
+        focusRadius: 18
+      });
+
+      // Floating 3D Labels
+      app.addLabel({
+        styleClass: 'highlight',
+        getPos: () => [2.0, 8.6, 0],
+        html: '',
+        onClick: () => app.openInspect(cannonBarrelPivot.userData.pickMeta)
+      });
+      app.addLabel({
+        styleClass: 'blue',
+        getPos: () => [-4, 15.2, 0],
+        html: '',
+        onClick: () => app.openInspect(mastPivot.userData.pickMeta)
+      });
+      app.addLabel({
+        styleClass: 'green',
+        getPos: () => [22, 10.5, 0],
+        html: '🏴‍☠️ Tàu Địch (Cách 500m)',
+        onClick: () => app.openInspect(enemyShip.userData.pickMeta)
+      });
+
+      updateAll3D();
+      fireCannon3D();
+    }
+
+    function quickAngle(deg) {
+      document.getElementById('slider-cannon').value = deg;
+      onAngleChange();
+      fireCannon3D();
+    }
+
+    function onAngleChange() {
+      cannonDeg = parseInt(document.getElementById('slider-cannon').value, 10);
+      document.getElementById('val-cannon').textContent = cannonDeg + '°';
+      updateAll3D();
+    }
+
+    function setFrankyBreak(mDeg, rSkew) {
+      document.getElementById('slider-mast').value = mDeg;
+      document.getElementById('slider-rail').value = rSkew;
+      onFrankyChange();
+    }
+
+    function onFrankyChange() {
+      mastDeg = parseInt(document.getElementById('slider-mast').value, 10);
+      railSkew = parseInt(document.getElementById('slider-rail').value, 10);
+      document.getElementById('val-mast').textContent = mastDeg + '°';
+      document.getElementById('val-rail').textContent = railSkew + '°';
+      updateAll3D();
+    }
+
+    function fireCannon3D() {
+      ballFlight.active = true;
+      ballFlight.t = 0;
+    }
+
+    function updateAll3D() {
+      const rad = (cannonDeg * Math.PI) / 180;
+      cannonBarrelPivot.rotation.z = rad;
+
+      // Rotate mast (90 deg is upright = 0 rotation)
+      const mastDeltaRad = ((mastDeg - 90) * Math.PI) / 180;
+      mastPivot.rotation.z = mastDeltaRad;
+
+      // Rotate second rail by railSkew
+      const skewRad = (railSkew * Math.PI) / 180;
+      railR.rotation.y = skewRad;
+      if (railSkew > 0) {
+        railR.material.color.setHex(0xE63946);
+        intersectionMarker.visible = true;
+        intersectionMarker.position.set(4.5, 1.2, 5.5);
+      } else {
+        railR.material.color.setHex(0x00B4D8);
+        intersectionMarker.visible = false;
+      }
+
+      // Rebuild 3D Parabolic Trajectory Tube
+      if (trajectoryTube) {
+        app.scene.remove(trajectoryTube);
+        trajectoryTube.geometry.dispose();
+      }
+
+      const startPos = new THREE.Vector3(
+        2.0 + 3.6 * Math.cos(rad),
+        4.2 + 3.6 * Math.sin(rad),
+        0
+      );
+
+      const pts = [];
+      const v0 = 14.0;
+      const g = 9.8;
+      const vx = v0 * Math.cos(rad);
+      const vy = v0 * Math.sin(rad);
+
+      for (let i = 0; i <= 40; i++) {
+        const t = (i / 40) * 3.1;
+        const x = startPos.x + vx * t;
+        const y = Math.max(0.4, startPos.y + vy * t - 0.5 * g * t * t);
+        pts.push(new THREE.Vector3(x, y, 0));
+        if (y <= 0.45 && i > 3) break;
+      }
+      ballFlight.points = pts;
+
+      if (pts.length >= 2) {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tubeGeo = new THREE.TubeGeometry(curve, 32, 0.12, 8, false);
+        const tubeColor = cannonDeg < 90 ? 0xFFD166 : 0xFF7A70;
+        trajectoryTube = new THREE.Mesh(
+          tubeGeo,
+          new THREE.MeshBasicMaterial({ color: tubeColor })
+        );
+        app.scene.add(trajectoryTube);
+      }
+
+      // Classify Angle
+      let angleType = '';
+      if (cannonDeg < 90) angleType = `GÓC NHỌN (${cannonDeg}° < 90°)`;
+      else if (cannonDeg === 90) angleType = `GÓC VUÔNG (90°)`;
+      else if (cannonDeg < 180) angleType = `GÓC TÙ (${cannonDeg}° > 90°)`;
+      else angleType = `GÓC BẸT (180°)`;
+
+      const domLabels = document.querySelectorAll('.label-3d');
+      if (domLabels.length >= 2) {
+        domLabels[0].innerHTML = `🎯 Pháo: ${angleType}`;
+        domLabels[1].innerHTML = mastDeg === 90
+          ? `⛵ Cột buồm: 90° (Vuông góc chuẩn)`
+          : `💥 Cột buồm nghiêng: ${mastDeg}°!`;
+      }
+
+      const rangeMeters = cannonDeg <= 90
+        ? Math.round(Math.sin(2 * rad) * 500)
+        : -Math.round(Math.abs(Math.sin(2 * rad)) * 500);
+
+      document.getElementById('live-angle-math').innerHTML = `
+        <div class="hi-yellow">📐 THÔNG SỐ HÌNH HỌC 3D TRỰC TIẾP:</div>
+        • <strong>Góc pháo Usopp:</strong> <span class="hi-green">${cannonDeg}°</span> → <strong>${angleType}</strong><br/>
+        • <strong>Góc kề bù (Tổng 180°):</strong> 180° - ${cannonDeg}° = <span class="hi-blue">${180 - cannonDeg}°</span><br/>
+        • <strong>Điểm rơi viên đạn:</strong> ${
+          cannonDeg === 90
+            ? '<span class="hi-red">0 m (Rơi thẳng xuống boong tàu!)</span>'
+            : cannonDeg < 90
+              ? `<span class="hi-green">+${rangeMeters} m về phía trước</span>`
+              : `<span class="hi-red">${rangeMeters} m ngược về đuôi tàu!</span>`
+        }<br/>
+        • <strong>Kết cấu Franky:</strong> Cột buồm ${mastDeg === 90 ? '<span class="hi-green">Vuông góc 90°</span>' : `<span class="hi-red">Lệch (${mastDeg}°)</span>`} · Ray trượt ${railSkew === 0 ? '<span class="hi-green">Song song</span>' : `<span class="hi-red">Cắt nhau (Lệch ${railSkew}°)</span>`}
+      `;
+    }
+
+    initScene();
+  </script>
+</body>
+</html>

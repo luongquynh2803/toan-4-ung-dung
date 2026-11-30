@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Số Trung Bình Cộng & Rút Về Đơn Vị — Bàn Tiệc Của Sanji & Nami (One Piece)</title>
+  <link rel="stylesheet" href="../vendor/bg3d-kit.css" />
+</head>
+<body>
+
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <header class="hud-topbar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="../index.html" class="hud-pill hud-back">← Về Trạm Kỹ Sư Nhí</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge" style="background:var(--accent-amber);">3D · Thống kê & Rút về đơn vị</span>
+        <h1>🍖 Bàn Tiệc 3D Của Sanji & Nami: Số Trung Bình Cộng, Biểu Đồ Cột & Mua Cola</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <div class="speed-group">
+        <button class="speed-btn" data-speed="0" onclick="_bg3dApp.setSpeed(0)">⏸</button>
+        <button class="speed-btn" data-speed="0.5" onclick="_bg3dApp.setSpeed(0.5)">0.5×</button>
+        <button class="speed-btn active" data-speed="1" onclick="_bg3dApp.setSpeed(1)">1×</button>
+        <button class="speed-btn" data-speed="2" onclick="_bg3dApp.setSpeed(2)">2×</button>
+      </div>
+      <button class="tool-btn" onclick="_bg3dApp.resetCamera()">🎥 Góc toàn cảnh</button>
+      <button class="tool-btn" onclick="toggleRightPanel()">📋 Bảng điều khiển</button>
+    </div>
+  </header>
+
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="_bg3dApp.closeInspect()">×</button>
+    <div class="inspect-tag" id="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div class="inspect-name" id="inspect-name"></div>
+    <div class="inspect-body" id="inspect-body"></div>
+    <div class="inspect-math" id="inspect-math"></div>
+  </aside>
+
+  <section class="hud-step-card">
+    <div class="step-dots" id="hud-step-dots"></div>
+    <div class="step-title" id="hud-step-title"></div>
+    <div class="step-desc" id="hud-step-desc"></div>
+    <div class="step-question" id="hud-step-question"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="_bg3dApp.prevStep()">← Bước trước</button>
+      <span style="font-size:12px; color:var(--bg-muted);">💡 Bấm vào các Cột Đùi Thịt 3D hoặc Thùng Cola để soi</span>
+      <button class="btn-3d primary" onclick="_bg3dApp.nextStep()">Bước tiếp theo →</button>
+    </div>
+  </section>
+
+  <aside class="hud-right-panel" id="right-panel">
+    <div class="panel-header">
+      <h2>🍳 Bàn Điều Khiển Nhà Bếp 3D</h2>
+      <span style="font-size:12px; font-weight:700; color:var(--accent-amber);">Sanji & Nami</span>
+    </div>
+    <div class="panel-body">
+      <div class="ctrl-group">
+        <div class="ctrl-group-title"><span>1. Số Đùi Thịt 3D Trong 4 Ngày</span></div>
+        <div class="ctrl-slider-row">
+          <label><span>🍖 Ngày 1:</span> <strong id="val-d1">6 đùi</strong></label>
+          <input type="range" id="sl-d1" min="2" max="14" step="2" value="6" oninput="onMeatChange()" />
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>🍖 Ngày 2:</span> <strong id="val-d2">12 đùi</strong></label>
+          <input type="range" id="sl-d2" min="2" max="14" step="2" value="12" oninput="onMeatChange()" />
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>🍖 Ngày 3:</span> <strong id="val-d3">4 đùi</strong></label>
+          <input type="range" id="sl-d3" min="2" max="14" step="2" value="4" oninput="onMeatChange()" />
+        </div>
+        <div class="ctrl-slider-row">
+          <label><span>🍖 Ngày 4:</span> <strong id="val-d4">10 đùi</strong></label>
+          <input type="range" id="sl-d4" min="2" max="14" step="2" value="10" oninput="onMeatChange()" />
+        </div>
+
+        <button class="btn-3d green-btn" style="margin-top:8px;" id="btn-level-3d" onclick="toggleLevel3D()">
+          ⚖️ SAN BẰNG CÁC CỘT ĐÙI THỊT 3D!
+        </button>
+      </div>
+
+      <div class="ctrl-group" style="border-color:rgba(201,53,43,0.35); background:#FFF5F5;">
+        <div class="ctrl-group-title" style="color:var(--accent-red);">
+          <span>💥 2. Chế Độ "Thử Phá 3D" & Rút Về Đơn Vị</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn-3d break-btn" onclick="activateOutlierTrap3D()">
+            💥 Bẫy Trung Bình Cộng: Khi Luffy ăn 28 đùi!
+          </button>
+          <button class="btn-3d" style="background:#1D5B9B; color:#FFF; border-color:#1D5B9B;" onclick="focusColaCrates()">
+            🛒 Soi Kệ Thùng Cola (Rút về đơn vị 1 bình)
+          </button>
+        </div>
+      </div>
+
+      <div class="math-readout" id="live-stat-math"></div>
+    </div>
+  </aside>
+
+  <div class="camera-hint">🖱️ Kéo chuột để xoay 360° quanh Bàn Tiệc 3D · Bấm "⚖️ San bằng" để xem các đùi thịt 3D tự động bay sang cột thấp!</div>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-kit.js"></script>
+  <script>
+    function toggleRightPanel() {
+      document.getElementById('right-panel').classList.toggle('collapsed');
+    }
+
+    let counts = [6, 12, 4, 10];
+    let leveledMode = false;
+    let outlierMode = false;
+
+    let oceanMesh, sunnyShip, sanjiChar, luffyChar, namiChar;
+    let avgLaserPlane;
+    let columnGroups = [];
+    let colaPack4, colaPack6;
+    const colX = [-3.3, -1.1, 1.1, 3.3];
+
+    const STEPS = [
+      {
+        title: 'Bước 1: Biểu Đồ Cột 3D Trên Bàn Tiệc Của Sanji',
+        desc: 'Trên bàn tiệc tàu Thousand Sunny, mỗi chiếc đùi thịt 3D xếp chồng lên nhau tạo thành 1 cột biểu đồ! Tấm kính phát sáng màu vàng nằm ngang chính là độ cao của Số Trung Bình Cộng.',
+        question: 'Ngày nào cột đùi thịt nhô cao hơn tấm kính vàng, và ngày nào thấp hơn tấm kính vàng?',
+        camera: { theta: 0.32, phi: 1.05, radius: 22, target: [0, 5.2, 0] },
+        onEnter: () => {
+          outlierMode = false;
+          leveledMode = false;
+          setSliders(6, 12, 4, 10);
+        }
+      },
+      {
+        title: 'Bước 2: San Bằng Độ Cao 3D — Bản Chất Của Số Trung Bình Cộng!',
+        desc: 'Khi Sanji bật chế độ "San bằng", phần đùi thịt nhô cao ở cột Ngày 2 và Ngày 4 tự động chuyển sang đắp vào cột Ngày 1 và Ngày 3. Kết quả: Cả 4 cột cao bằng nhau đúng bằng 8 đùi!',
+        question: 'Tại sao ta lại lấy (Tổng số đùi thịt của 4 ngày) chia cho 4?',
+        camera: { theta: 0.05, phi: 1.1, radius: 20, target: [0, 5.2, 0] },
+        onEnter: () => {
+          outlierMode = false;
+          leveledMode = true;
+          setSliders(6, 12, 4, 10);
+        }
+      },
+      {
+        title: 'Bước 3 (Thử Phá 3D): Cái Bẫy Trung Bình Cộng Khi Có Sức Ăn Của Luffy! 💥',
+        desc: 'Nhìn kìa: 3 cột đầu (Nami, Usopp, Chopper) chỉ ăn 2 đùi mỗi người, nhưng cột thứ 4 của Luffy cao vọt lên tới 26 đùi! Trung bình cộng là (2+2+2+26):4 = 8 đùi. Nếu chia đều mỗi người 8 đùi thì Luffy đói meo!',
+        question: 'Khi có 1 cột cao đột biến như Luffy, con số Trung bình cộng (8) có giống khẩu phần của ai trên bàn không?',
+        camera: { theta: 0.48, phi: 1.0, radius: 24, target: [0.5, 6.0, 0] },
+        onEnter: () => {
+          activateOutlierTrap3D();
+        }
+      },
+      {
+        title: 'Bước 4: Hoa Tiêu Nami Mua Cola Cho Tàu — Bài Toán Rút Về Đơn Vị 🛒',
+        desc: 'Ở góc boong tàu có 2 kiện nước ngọt Cola màu xanh dương: Kiện Nhỏ (4 bình giá 120.000 Berry) và Kiện Lớn (6 bình giá 150.000 Berry). Bấm vào từng kiện để tính giá 1 bình (Rút về đơn vị)!',
+        question: 'Mua kiện 4 bình (30.000/bình) hay kiện 6 bình (25.000/bình) tiết kiệm hơn cho quỹ của Nami?',
+        camera: { theta: -0.65, phi: 1.04, radius: 17, target: [-4.5, 4.8, 2.2] },
+        onEnter: () => {
+          focusColaCrates();
+        }
+      }
+    ];
+
+    const app = BG3D.createApp({
+      skyColor: 0x122238,
+      fogDensity: 0.007,
+      initialTheta: 0.32,
+      initialPhi: 1.05,
+      initialRadius: 22,
+      initialTarget: new THREE.Vector3(0, 5.2, 0),
+      steps: STEPS,
+      onAnimate(dt, time) {
+        BG3D.models.updateOcean(oceanMesh, time);
+
+        const sum = counts.reduce((a, b) => a + b, 0);
+        const avg = sum / 4;
+        const unitH = 0.36;
+
+        // Smoothly animate each column's height to either raw count or leveled average
+        columnGroups.forEach((colObj, idx) => {
+          const targetVal = leveledMode ? avg : counts[idx];
+          const targetH = Math.max(0.3, targetVal * unitH);
+          colObj.bar.scale.y += (targetH - colObj.bar.scale.y) * 0.12;
+          colObj.bar.position.y = 4.35 + colObj.bar.scale.y / 2;
+          colObj.topMeat.position.y = 4.35 + colObj.bar.scale.y + 0.28;
+          colObj.topMeat.rotation.y = time * 1.2 + idx;
+        });
+
+        if (avgLaserPlane) {
+          const targetLaserY = 4.35 + avg * unitH;
+          avgLaserPlane.position.y += (targetLaserY - avgLaserPlane.position.y) * 0.12;
+        }
+
+        if (luffyChar) {
+          luffyChar.position.y = 3.72 + (outlierMode && leveledMode ? Math.abs(Math.sin(time * 8)) * 0.35 : 0);
+        }
+      }
+    });
+
+    function initScene() {
+      const scene = app.scene;
+      oceanMesh = BG3D.models.createOcean(200, 48);
+      scene.add(oceanMesh);
+
+      sunnyShip = BG3D.models.createThousandSunny();
+      scene.add(sunnyShip);
+
+      // Banquet Table on Deck
+      const table = new THREE.Mesh(
+        new THREE.BoxGeometry(9.2, 0.6, 3.2),
+        BG3D.models.mat(0x6C462F)
+      );
+      table.position.set(0, 4.05, 0);
+      table.castShadow = true;
+      table.receiveShadow = true;
+      scene.add(table);
+
+      // Characters around the table
+      sanjiChar = BG3D.models.createCharacter('sanji');
+      sanjiChar.position.set(0, 3.72, -2.3);
+      scene.add(sanjiChar);
+
+      luffyChar = BG3D.models.createCharacter('luffy');
+      luffyChar.position.set(5.2, 3.72, 0.5);
+      luffyChar.rotation.y = -0.6;
+      scene.add(luffyChar);
+
+      namiChar = BG3D.models.createCharacter('nami');
+      namiChar.position.set(-5.4, 3.72, -0.5);
+      namiChar.rotation.y = 0.5;
+      scene.add(namiChar);
+
+      // 4 3D Bar Columns + Rotating 3D Meat Bone on top of each column
+      const colors = [0x3B7DD8, 0xE63946, 0x2A9D8F, 0xFF9F1C];
+      for (let i = 0; i < 4; i++) {
+        const bar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.68, 0.68, 1, 20),
+          BG3D.models.mat(colors[i], { roughness: 0.28, metalness: 0.2 })
+        );
+        bar.position.set(colX[i], 5, 0);
+        bar.castShadow = true;
+        scene.add(bar);
+
+        const topMeat = BG3D.models.createMeatBone(0.8);
+        topMeat.position.set(colX[i], 6, 0);
+        scene.add(topMeat);
+
+        columnGroups.push({ bar, topMeat });
+
+        const dayIdx = i;
+        app.tagPickable(bar, {
+          tag: `CỘT BIỂU ĐỒ 3D #${i + 1}`,
+          name: () => outlierMode ? (dayIdx === 3 ? '🍖 Khẩu phần của Luffy' : `🍽️ Thuyền viên #${dayIdx + 1}`) : `📅 Ngày thứ ${dayIdx + 1}`,
+          desc: 'Chiều cao của cột 3D tỉ lệ thuận với số đùi thịt. Khi bật "San bằng", phần thừa phía trên tấm kính vàng sẽ bù xuống phần thiếu!',
+          getMath: () => {
+            const sum = counts.reduce((a, b) => a + b, 0);
+            const avg = sum / 4;
+            return `Số đùi gốc: <strong>${counts[dayIdx]} đùi</strong> · Trung bình cộng: <strong>${avg} đùi</strong>`;
+          },
+          focusTarget: [colX[i], 5.5, 0],
+          focusRadius: 14
+        });
+      }
+
+      // Average Laser Plane
+      avgLaserPlane = new THREE.Mesh(
+        new THREE.BoxGeometry(9.6, 0.08, 3.4),
+        BG3D.models.mat(0xFFD166, { transparent: true, opacity: 0.5, emissive: 0xFFD166, emissiveIntensity: 0.45 })
+      );
+      avgLaserPlane.position.set(0, 6.5, 0);
+      scene.add(avgLaserPlane);
+
+      // 2 Cola Crates at front-left for "Rút về đơn vị"
+      colaPack4 = BG3D.models.createLegoBrick(2, 2, 1.1, 0x0096C7);
+      colaPack4.position.set(-5.2, 3.75, 2.2);
+      scene.add(colaPack4);
+
+      colaPack6 = BG3D.models.createLegoBrick(3, 2, 1.1, 0x00B4D8);
+      colaPack6.position.set(-2.4, 3.75, 2.4);
+      scene.add(colaPack6);
+
+      app.tagPickable(colaPack4, {
+        tag: 'RÚT VỀ ĐƠN VỊ · KIỆN NHỎ',
+        name: '🥤 Lốc 4 Bình Cola (120.000 Berry)',
+        desc: 'Để biết đắt hay rẻ, Nami thực hiện Bước 1 (Rút về đơn vị): Tính giá của 1 bình Cola bằng phép chia.',
+        getMath: () => `Giá 1 bình = 120.000 : 4 = <strong>30.000 Berry / bình</strong>`,
+        focusTarget: [-5.2, 4.2, 2.2],
+        focusRadius: 11
+      });
+
+      app.tagPickable(colaPack6, {
+        tag: 'RÚT VỀ ĐƠN VỊ · KIỆN LỚN',
+        name: '📦 Thùng 6 Bình Cola (150.000 Berry)',
+        desc: 'Tuy tổng tiền 150.000 > 120.000, nhưng khi chia cho 6 bình thì mỗi bình chỉ có 25.000 Berry (Rẻ hơn 5.000 Berry/bình!).',
+        getMath: () => `Giá 1 bình = 150.000 : 6 = <strong>25.000 Berry / bình (RẺ HƠN!)</strong>`,
+        focusTarget: [-2.4, 4.2, 2.4],
+        focusRadius: 11
+      });
+
+      // Floating 3D Labels
+      for (let i = 0; i < 4; i++) {
+        const idx = i;
+        app.addLabel({
+          styleClass: idx === 3 ? 'highlight' : '',
+          getPos: () => [colX[idx], columnGroups[idx].topMeat.position.y + 0.65, 0],
+          html: ''
+        });
+      }
+      app.addLabel({
+        styleClass: 'green',
+        getPos: () => [4.8, avgLaserPlane.position.y + 0.3, 0],
+        html: ''
+      });
+      app.addLabel({
+        styleClass: 'blue',
+        getPos: () => [-3.8, 5.4, 2.3],
+        html: '🛒 Kệ Cola (Bấm để Rút về đơn vị)',
+        onClick: () => app.openInspect(colaPack6.userData.pickMeta)
+      });
+
+      updateStatUI();
+    }
+
+    function setSliders(a, b, c, d) {
+      document.getElementById('sl-d1').value = a;
+      document.getElementById('sl-d2').value = b;
+      document.getElementById('sl-d3').value = c;
+      document.getElementById('sl-d4').value = d;
+      counts = [a, b, c, d];
+      updateStatUI();
+    }
+
+    function onMeatChange() {
+      outlierMode = false;
+      counts = [
+        parseInt(document.getElementById('sl-d1').value, 10),
+        parseInt(document.getElementById('sl-d2').value, 10),
+        parseInt(document.getElementById('sl-d3').value, 10),
+        parseInt(document.getElementById('sl-d4').value, 10)
+      ];
+      updateStatUI();
+    }
+
+    function toggleLevel3D() {
+      leveledMode = !leveledMode;
+      updateStatUI();
+    }
+
+    function activateOutlierTrap3D() {
+      outlierMode = true;
+      leveledMode = false;
+      counts = [2, 2, 2, 26]; // Sum = 32, Avg = 8
+      document.getElementById('sl-d1').value = 2;
+      document.getElementById('sl-d2').value = 2;
+      document.getElementById('sl-d3').value = 2;
+      document.getElementById('sl-d4').value = 14;
+      updateStatUI();
+    }
+
+    function focusColaCrates() {
+      app.openInspect(colaPack6.userData.pickMeta);
+    }
+
+    function updateStatUI() {
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`val-d${i + 1}`).textContent = counts[i] + ' đùi';
+      }
+      const btn = document.getElementById('btn-level-3d');
+      btn.textContent = leveledMode
+        ? '📊 Trả lại độ cao cột ban đầu'
+        : '⚖️ SAN BẰNG CÁC CỘT ĐÙI THỊT 3D!';
+
+      const sum = counts.reduce((a, b) => a + b, 0);
+      const avg = Math.round((sum / 4) * 10) / 10;
+
+      const domLabels = document.querySelectorAll('.label-3d');
+      if (domLabels.length >= 5) {
+        const names = outlierMode
+          ? ['Nami', 'Usopp', 'Chopper', '👒 LUFFY']
+          : ['Ngày 1', 'Ngày 2', 'Ngày 3', 'Ngày 4'];
+        for (let i = 0; i < 4; i++) {
+          const shown = leveledMode ? avg : counts[i];
+          domLabels[i].innerHTML = `${names[i]}: ${shown} đùi`;
+        }
+        domLabels[4].innerHTML = `⚖️ Vạch TBC = ${avg} đùi`;
+      }
+
+      const box = document.getElementById('live-stat-math');
+      if (outlierMode) {
+        box.innerHTML = `
+          <div class="hi-red">💥 BẪY TRUNG BÌNH CỘNG KHI CÓ LUFFY:</div>
+          • Nami: 2 · Usopp: 2 · Chopper: 2 · <span class="hi-yellow">Luffy: 26 đùi</span><br/>
+          • Tổng = 2 + 2 + 2 + 26 = <strong>32 đùi</strong><br/>
+          • Trung bình cộng = 32 : 4 = <span class="hi-green">8 đùi/người</span><br/>
+          ⚠️ Nếu bấm "San bằng" chia đều mỗi người 8 đùi: 3 bạn kia thừa mứa, còn Luffy mất đi <strong>18 đùi thịt</strong>!
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="hi-yellow">📊 SỐ TRUNG BÌNH CỘNG 4 NGÀY:</div>
+          • <strong>Tổng số đùi thịt:</strong><br/>
+          &nbsp;&nbsp;${counts.join(' + ')} = <span class="hi-yellow">${sum} đùi</span><br/>
+          • <strong>Trung bình cộng mỗi ngày:</strong><br/>
+          &nbsp;&nbsp;${sum} : 4 = <span class="hi-green">${avg} đùi/ngày</span><br/>
+          • <strong>Dự trữ cho 10 ngày đi biển:</strong><br/>
+          &nbsp;&nbsp;${avg} × 10 = <span class="hi-blue">${avg * 10} đùi thịt</span>
+        `;
+      }
+    }
+
+    initScene();
+  </script>
+</body>
+</html>

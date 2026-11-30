@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Bài 24: Tính Chất Giao Hoán & Kết Hợp — Trạm Phóng Tên Lửa & Đội Xe Tải Lego</title>
+  <link rel="stylesheet" href="../vendor/bg3d-kit.css" />
+</head>
+<body>
+
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <header class="hud-topbar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="../index.html" class="hud-pill hud-back">← Về Trạm Kỹ Sư Nhí</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge">3D · Bài 24 Toán 4</span>
+        <h1>🚀 Trạm Phóng Tên Lửa & Đội Xe Tải Lego 3D: Tính Chất Giao Hoán & Kết Hợp</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <div class="speed-group">
+        <button class="speed-btn" data-speed="0" onclick="_bg3dApp.setSpeed(0)">⏸</button>
+        <button class="speed-btn" data-speed="0.5" onclick="_bg3dApp.setSpeed(0.5)">0.5×</button>
+        <button class="speed-btn active" data-speed="1" onclick="_bg3dApp.setSpeed(1)">1×</button>
+        <button class="speed-btn" data-speed="2" onclick="_bg3dApp.setSpeed(2)">2×</button>
+      </div>
+      <button class="tool-btn" id="btn-explode" onclick="toggleExplodeRocket()">🧩 Tách rời 3D</button>
+      <button class="tool-btn" onclick="_bg3dApp.resetCamera()">🎥 Góc toàn cảnh</button>
+      <button class="tool-btn" onclick="toggleRightPanel()">📋 Bảng điều khiển</button>
+    </div>
+  </header>
+
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="_bg3dApp.closeInspect()">×</button>
+    <div class="inspect-tag" id="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div class="inspect-name" id="inspect-name"></div>
+    <div class="inspect-body" id="inspect-body"></div>
+    <div class="inspect-math" id="inspect-math"></div>
+  </aside>
+
+  <section class="hud-step-card">
+    <div class="step-dots" id="hud-step-dots"></div>
+    <div class="step-title" id="hud-step-title"></div>
+    <div class="step-desc" id="hud-step-desc"></div>
+    <div class="step-question" id="hud-step-question"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="_bg3dApp.prevStep()">← Bước trước</button>
+      <span style="font-size:12px; color:var(--bg-muted);">💡 Bấm vào Xe tải 3D, Khối Lego hoặc Tầng Tên Lửa để soi</span>
+      <button class="btn-3d primary" onclick="_bg3dApp.nextStep()">Bước tiếp theo →</button>
+    </div>
+  </section>
+
+  <aside class="hud-right-panel" id="right-panel">
+    <div class="panel-header">
+      <h2>🚛 Bàn Điều Khiển Đội Xe & Tên Lửa 3D</h2>
+      <span style="font-size:12px; font-weight:700; color:var(--accent-orange);">Bài 24 SGK</span>
+    </div>
+    <div class="panel-body">
+      <div class="ctrl-group">
+        <div class="ctrl-group-title"><span>1. Đội Xe Tải Lego 3D (Gom cặp tròn 1.000 kg)</span></div>
+        <p style="font-size:13px; color:var(--bg-muted); margin-bottom:8px;">
+          5 kiện gạch Lego nặng: <code>340</code>, <code>185</code>, <code>660</code>, <code>815</code>, <code>450 kg</code>.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn-3d green-btn" onclick="setTruckMode('grouped')">
+            ⚡ Đổi chỗ & Gom cặp tròn 1.000 kg lên Xe Tải!
+          </button>
+          <button class="btn-3d" onclick="setTruckMode('scattered')">
+            🔀 Xếp ngẫu nhiên trên bãi tập kết
+          </button>
+        </div>
+      </div>
+
+      <div class="ctrl-group" style="border-color:rgba(201,53,43,0.35); background:#FFF5F5;">
+        <div class="ctrl-group-title" style="color:var(--accent-red);">
+          <span>💥 2. Thử Phá 3D: Lắp Ngược Tầng Tên Lửa!</span>
+        </div>
+        <p style="font-size:13px; color:var(--bg-muted); margin-bottom:8px;">
+          3 tầng tên lửa nặng <code>420 + 110 + 30 = 560 tấn</code>. Thử đổi vị trí các tầng 3D rồi bấm Phóng!
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn-3d break-btn" onclick="scrambleRocket3D()">
+            💥 Đổi ngược vị trí 3 tầng tên lửa (Giao hoán!)
+          </button>
+          <button class="btn-3d" onclick="resetRocket3D()">
+            🔧 Lắp lại đúng thứ tự Kỹ sư
+          </button>
+          <button class="btn-3d primary" style="background:var(--accent-orange); border-color:var(--accent-orange);" onclick="launchRocket3D()">
+            🚀 BẤM NÚT PHÓNG TÊN LỬA 3D!
+          </button>
+        </div>
+      </div>
+
+      <div class="math-readout" id="live-b24-math"></div>
+    </div>
+  </aside>
+
+  <div class="camera-hint">🖱️ Xoay 360° quanh Bệ Phóng 3D & Đội Xe Tải · Bấm "🧩 Tách rời 3D" trên thanh công cụ để soi từng tầng tên lửa!</div>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-kit.js"></script>
+  <script>
+    function toggleRightPanel() {
+      document.getElementById('right-panel').classList.toggle('collapsed');
+    }
+
+    // 5 Lego cargo crates: [340, 185, 660, 815, 450]
+    // Pair 1: 340 + 660 = 1000 (Truck 1)
+    // Pair 2: 185 + 815 = 1000 (Truck 2)
+    // Single: 450 (Truck 3)
+    let truckMode = 'scattered'; // scattered | grouped
+    let rocketOrder = ['booster', 'mid', 'nose']; // bottom to top!
+    let exploded = false;
+    let launchState = 'idle'; // idle | launching-ok | launching-fail
+    let launchTimer = 0;
+
+    let truck1, truck2, truck3;
+    let crateMeshes = [];
+    let rocketGroup, stageMeshes = {}, flameMesh;
+
+    const CRATE_DATA = [
+      { id: 0, name: 'Kiện Lego Đỏ (340 kg)', val: 340, color: 0xE63946, studs: 3, pair: 1 },
+      { id: 1, name: 'Kiện Lego Xanh (185 kg)', val: 185, color: 0x1D5B9B, studs: 2, pair: 2 },
+      { id: 2, name: 'Kiện Lego Cam (660 kg)', val: 660, color: 0xFF9F1C, studs: 4, pair: 1 },
+      { id: 3, name: 'Kiện Lego Lam (815 kg)', val: 815, color: 0x00B4D8, studs: 5, pair: 2 },
+      { id: 4, name: 'Kiện Lego Lá (450 kg)', val: 450, color: 0x2A9D8F, studs: 3, pair: 0 }
+    ];
+
+    const STEPS = [
+      {
+        title: 'Bước 1: Bãi Tập Kết 5 Kiện Gạch Lego 3D & 3 Xe Tải',
+        desc: 'Trên bãi tập kết có 5 khối gạch Lego 3D nặng 340, 185, 660, 815 và 450 kg. Nếu cộng tuần tự từ trái sang phải (340 + 185 = 525...) sẽ rất lẻ và khó nhẩm!',
+        question: 'Con hãy tìm xem 2 kiện hàng nào ghép với nhau tạo thành đúng 1.000 kg (1 tấn)?',
+        camera: { theta: -0.35, phi: 1.02, radius: 28, target: [-4, 2.5, 2] },
+        onEnter: () => { setTruckMode('scattered'); resetRocket3D(); }
+      },
+      {
+        title: 'Bước 2: Đổi Chỗ (Giao Hoán) & Gom Cặp Tròn 1.000 kg Lên Xe Tải 3D!',
+        desc: 'Nhìn các khối Lego 3D bay lên thùng xe tải kìa! Ta đổi chỗ đưa (340 + 660 = 1.000 kg) lên Xe tải #1, (185 + 815 = 1.000 kg) lên Xe tải #2, và 450 kg lên Xe tải #3. Nhìn phát biết ngay tổng là 2.450 kg!',
+        question: 'Việc đổi chỗ rồi đóng ngoặc từng cặp trên cùng một xe tải sử dụng những tính chất nào của phép cộng?',
+        camera: { theta: 0.25, phi: 0.98, radius: 26, target: [-5, 2.5, -2] },
+        onEnter: () => { setTruckMode('grouped'); }
+      },
+      {
+        title: 'Bước 3: Tách Rời 3 Tầng Tên Lửa Vũ Trụ 3D (560 Tấn)',
+        desc: 'Bên phải là Tên lửa đẩy 3 tầng: Tầng 1 Động cơ (420 tấn), Tầng 2 Nhiên liệu (110 tấn), Tầng 3 Mũi vệ tinh (30 tấn). Các tầng đang tách rời trong không gian 3D để con quan sát!',
+        question: 'Dù cộng từ dưới lên (420 + 110 + 30) hay từ trên xuống (30 + 110 + 420) thì tổng khối lượng bằng bao nhiêu tấn?',
+        camera: { theta: 0.45, phi: 1.05, radius: 24, target: [7, 7, 0] },
+        onEnter: () => { resetRocket3D(); exploded = true; updateUI(); }
+      },
+      {
+        title: 'Bước 4 (Thử Phá 3D): Lắp Ngược Thứ Tự Tầng Tên Lửa & Bấm Phóng! 💥',
+        desc: 'Bây giờ ta thử "giao hoán" vị trí lắp: đặt Mũi vệ tinh nhọn hoắt xuống đáy, còn Động cơ nặng 420 tấn lên đỉnh! Tổng cân nặng vẫn là 560 tấn, nhưng hãy nhìn tên lửa bị đổ nhào khi phóng!',
+        question: 'Tại sao các con số khi cộng thì giao hoán được, nhưng thứ tự lắp ráp ngoài đời thì KHÔNG giao hoán được?',
+        camera: { theta: 0.35, phi: 1.05, radius: 25, target: [7, 6, 0] },
+        onEnter: () => { exploded = false; scrambleRocket3D(); launchRocket3D(); }
+      }
+    ];
+
+    const app = BG3D.createApp({
+      skyColor: 0x141E30,
+      fogDensity: 0.006,
+      initialTheta: 0.15,
+      initialPhi: 1.02,
+      initialRadius: 32,
+      initialTarget: new THREE.Vector3(1, 4, 0),
+      steps: STEPS,
+      onAnimate(dt, time) {
+        // Animate crates flying between scattered ground and truck beds
+        crateMeshes.forEach((cm) => {
+          const goal = truckMode === 'grouped' ? cm.userData.truckPos : cm.userData.groundPos;
+          cm.position.lerp(goal, 0.1);
+        });
+
+        // Animate rocket stages positions (stack order + exploded gap)
+        let curY = 1.2;
+        const gap = exploded ? 2.4 : 0.05;
+        rocketOrder.forEach((key) => {
+          const stObj = stageMeshes[key];
+          const targetY = curY;
+          stObj.mesh.position.y += (targetY - stObj.mesh.position.y) * 0.12;
+          curY += stObj.height + gap;
+        });
+
+        // Rocket launch animation
+        if (launchState === 'launching-ok') {
+          launchTimer += dt;
+          rocketGroup.position.y = Math.min(28, launchTimer * launchTimer * 4.5);
+          rocketGroup.rotation.z = 0;
+          flameMesh.visible = true;
+          flameMesh.scale.y = 1 + Math.sin(time * 25) * 0.25;
+        } else if (launchState === 'launching-fail') {
+          launchTimer += dt;
+          rocketGroup.position.y = 0;
+          rocketGroup.rotation.z = Math.min(1.25, launchTimer * 1.4); // tips over!
+          flameMesh.visible = true;
+          flameMesh.scale.y = 0.6 + Math.sin(time * 20) * 0.3;
+        } else {
+          rocketGroup.position.y += (0 - rocketGroup.position.y) * 0.15;
+          rocketGroup.rotation.z += (0 - rocketGroup.rotation.z) * 0.15;
+          flameMesh.visible = false;
+        }
+      }
+    });
+
+    function initScene() {
+      const scene = app.scene;
+
+      // Ground asphalt platform + measurement grid
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 160),
+        BG3D.models.mat(0x1E2636, { roughness: 0.85 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(80, 40, 0x4A5D80, 0x2B3850);
+      grid.position.y = 0.02;
+      scene.add(grid);
+
+      // 3 Cargo Trucks on the left side (x = -6, z = -6, -1.5, 3.0)
+      truck1 = BG3D.models.createTruck(0x1E7E48);
+      truck1.position.set(-6, 0, -5.5);
+      scene.add(truck1);
+
+      truck2 = BG3D.models.createTruck(0x1D5B9B);
+      truck2.position.set(-6, 0, -1.0);
+      scene.add(truck2);
+
+      truck3 = BG3D.models.createTruck(0xD98200);
+      truck3.position.set(-6, 0, 3.5);
+      scene.add(truck3);
+
+      // Create 5 3D Lego Crates
+      const groundPositions = [
+        new THREE.Vector3(-11, 0.2, 7.5),
+        new THREE.Vector3(-7.5, 0.2, 7.5),
+        new THREE.Vector3(-4.0, 0.2, 7.5),
+        new THREE.Vector3(-0.2, 0.2, 7.5),
+        new THREE.Vector3(3.5, 0.2, 7.5)
+      ];
+      const truckPositions = [
+        new THREE.Vector3(-8.4, 1.35, -5.5), // 340 on Truck 1
+        new THREE.Vector3(-8.5, 1.35, -1.0), // 185 on Truck 2
+        new THREE.Vector3(-5.2, 1.35, -5.5), // 660 on Truck 1
+        new THREE.Vector3(-5.2, 1.35, -1.0), // 815 on Truck 2
+        new THREE.Vector3(-7.0, 1.35, 3.5)   // 450 on Truck 3
+      ];
+
+      CRATE_DATA.forEach((cd, idx) => {
+        const brick = BG3D.models.createLegoBrick(cd.studs, 2, 1.4, cd.color);
+        brick.position.copy(groundPositions[idx]);
+        brick.userData.groundPos = groundPositions[idx];
+        brick.userData.truckPos = truckPositions[idx];
+        scene.add(brick);
+        crateMeshes.push(brick);
+
+        app.tagPickable(brick, {
+          tag: 'KIỆN GẠCH LEGO 3D',
+          name: `🧱 ${cd.name}`,
+          desc: cd.pair === 1
+            ? 'Ghép cặp với kiện 660 kg/340 kg để tạo thành đúng 1.000 kg trên Xe tải #1!'
+            : cd.pair === 2
+              ? 'Ghép cặp với kiện 815 kg/185 kg để tạo thành đúng 1.000 kg trên Xe tải #2!'
+              : 'Kiện lẻ 450 kg đặt lên Xe tải #3.',
+          getMath: () => `Khối lượng: <strong>${cd.val} kg</strong>`,
+          focusTarget: [brick.position.x, 2.2, brick.position.z],
+          focusRadius: 12
+        });
+      });
+
+      // Right Side: 3D Launchpad & 3-Stage Space Rocket (x = 7, z = 0)
+      const padBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.2, 4.8, 1.2, 24),
+        BG3D.models.mat(0x4A5568, { metalness: 0.4 })
+      );
+      padBase.position.set(7, 0.6, 0);
+      padBase.receiveShadow = true;
+      padBase.castShadow = true;
+      scene.add(padBase);
+
+      // Launch Tower
+      const tower = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 14, 1.1),
+        BG3D.models.mat(0xC9352B, { metalness: 0.5 })
+      );
+      tower.position.set(10.2, 7.0, 0);
+      tower.castShadow = true;
+      scene.add(tower);
+
+      rocketGroup = new THREE.Group();
+      rocketGroup.position.set(7, 0, 0);
+      scene.add(rocketGroup);
+
+      // Stage 1: Booster (420T, height 5.2)
+      const boosterGroup = new THREE.Group();
+      const bCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.25, 1.25, 5.2, 24),
+        BG3D.models.mat(0xD9531E, { roughness: 0.3 })
+      );
+      bCyl.position.y = 2.6;
+      boosterGroup.add(bCyl);
+      // 4 Fins
+      for (let i = 0; i < 4; i++) {
+        const fin = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 1.6, 0.16),
+          BG3D.models.mat(0x8E1E16)
+        );
+        const angle = (i * Math.PI) / 2;
+        fin.position.set(Math.cos(angle) * 1.4, 0.9, Math.sin(angle) * 1.4);
+        fin.rotation.y = -angle;
+        boosterGroup.add(fin);
+      }
+      // Flame under booster
+      flameMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(1.1, 3.8, 16),
+        BG3D.models.mat(0xFF9F1C, { emissive: 0xFF5400, emissiveIntensity: 0.95 })
+      );
+      flameMesh.rotation.x = Math.PI;
+      flameMesh.position.y = -1.8;
+      flameMesh.visible = false;
+      boosterGroup.add(flameMesh);
+
+      // Stage 2: Mid Tank (110T, height 2.8)
+      const midGroup = new THREE.Group();
+      const mCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.22, 1.22, 2.8, 24),
+        BG3D.models.mat(0x1D5B9B, { roughness: 0.3 })
+      );
+      mCyl.position.y = 1.4;
+      midGroup.add(mCyl);
+
+      // Stage 3: Nose Cone & Satellite (30T, height 2.6)
+      const noseGroup = new THREE.Group();
+      const nCone = new THREE.Mesh(
+        new THREE.ConeGeometry(1.25, 2.6, 24),
+        BG3D.models.mat(0xFAF7F0, { roughness: 0.25 })
+      );
+      nCone.position.y = 1.3;
+      noseGroup.add(nCone);
+
+      BG3D.models.enableShadows(boosterGroup);
+      BG3D.models.enableShadows(midGroup);
+      BG3D.models.enableShadows(noseGroup);
+
+      rocketGroup.add(boosterGroup, midGroup, noseGroup);
+
+      stageMeshes = {
+        booster: { mesh: boosterGroup, height: 5.2, mass: 420, name: '🔥 Tầng 1: Động cơ Booster (420 tấn)' },
+        mid:     { mesh: midGroup,     height: 2.8, mass: 110, name: '⚡ Tầng 2: Khoang nhiên liệu (110 tấn)' },
+        nose:    { mesh: noseGroup,    height: 2.6, mass: 30,  name: '🛰️ Tầng 3: Mũi Vệ tinh (30 tấn)' }
+      };
+
+      Object.keys(stageMeshes).forEach((k) => {
+        const st = stageMeshes[k];
+        app.tagPickable(st.mesh, {
+          tag: 'TẦNG TÊN LỬA 3D',
+          name: st.name,
+          desc: 'Dù đổi vị trí tầng này đi đâu thì tổng khối lượng (420 + 110 + 30 = 560 tấn) vẫn không đổi, nhưng lắp sai chỗ thì tên lửa không thể bay!',
+          getMath: () => `Khối lượng: <strong>${st.mass} tấn</strong>`,
+          focusTarget: [7, st.mesh.position.y + 1.5, 0],
+          focusRadius: 14
+        });
+      });
+
+      // Add Luffy & Franky cheering near the rocket pad
+      const luffy = BG3D.models.createCharacter('luffy');
+      luffy.position.set(2.2, 0, 3.2);
+      scene.add(luffy);
+
+      // 3D Floating Labels
+      CRATE_DATA.forEach((cd, idx) => {
+        app.addLabel({
+          styleClass: cd.pair === 1 ? 'green' : cd.pair === 2 ? 'blue' : '',
+          getPos: () => [
+            crateMeshes[idx].position.x,
+            crateMeshes[idx].position.y + 1.85,
+            crateMeshes[idx].position.z
+          ],
+          html: `${cd.val} kg`
+        });
+      });
+
+      app.addLabel({
+        styleClass: 'highlight',
+        getPos: () => [7, 13.5, 0],
+        html: '🚀 Tên lửa: 420 + 110 + 30 = 560 tấn'
+      });
+
+      updateUI();
+    }
+
+    function setTruckMode(m) {
+      truckMode = m;
+      updateUI();
+    }
+
+    function toggleExplodeRocket() {
+      exploded = !exploded;
+      document.getElementById('btn-explode').classList.toggle('active', exploded);
+      updateUI();
+    }
+
+    function scrambleRocket3D() {
+      rocketOrder = ['nose', 'booster', 'mid']; // Nose cone at bottom!
+      launchState = 'idle';
+      updateUI();
+    }
+
+    function resetRocket3D() {
+      rocketOrder = ['booster', 'mid', 'nose'];
+      launchState = 'idle';
+      updateUI();
+    }
+
+    function launchRocket3D() {
+      launchTimer = 0;
+      const isCorrect =
+        rocketOrder[0] === 'booster' &&
+        rocketOrder[1] === 'mid' &&
+        rocketOrder[2] === 'nose';
+      launchState = isCorrect ? 'launching-ok' : 'launching-fail';
+      updateUI();
+    }
+
+    function updateUI() {
+      const isCorrect =
+        rocketOrder[0] === 'booster' &&
+        rocketOrder[1] === 'mid' &&
+        rocketOrder[2] === 'nose';
+      const orderMasses = rocketOrder.map(k => stageMeshes[k].mass).join(' + ');
+
+      const box = document.getElementById('live-b24-math');
+      box.innerHTML = `
+        <div class="hi-yellow">🚛 1. ĐỘI XE TẢI LEGO (GIAO HOÁN + KẾT HỢP):</div>
+        ${truckMode === 'grouped'
+          ? `• Xe #1: <span class="hi-green">(340 + 660) = 1.000 kg</span><br/>
+             • Xe #2: <span class="hi-blue">(185 + 815) = 1.000 kg</span><br/>
+             • Xe #3: <strong>450 kg</strong> → Tổng = <span class="hi-yellow">2.450 kg</span>!`
+          : `• Đang xếp lẻ: 340 + 185 + 660 + 815 + 450<br/>
+             👉 Bấm nút xanh để gom cặp tròn 1.000 kg lên xe!`
+        }
+        <hr style="border:none; border-top:1px dashed #444; margin:8px 0;"/>
+        <div class="hi-yellow">🚀 2. TÊN LỬA 3 TẦNG (THỬ PHÁ 3D):</div>
+        • Phép cộng khối lượng: <code>${orderMasses} = <span class="hi-green">560 tấn</span></code><br/>
+        • Trạng thái kỹ thuật: ${
+          isCorrect
+            ? '<span class="hi-green">✅ Lắp đúng thứ tự (Bay thẳng lên trời!)</span>'
+            : '<span class="hi-red">💥 Lắp ngược thứ tự (Mũi nhọn ở đáy → Đổ nhào!)</span>'
+        }
+      `;
+    }
+
+    initScene();
+  </script>
+</body>
+</html>

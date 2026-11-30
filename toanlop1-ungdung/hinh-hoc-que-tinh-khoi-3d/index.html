@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Hình Học & Khối 3D Lớp 1: Rút Que Tính, Khối Lập Phương & Định Hướng Không Gian</title>
+  <link rel="stylesheet" href="../vendor/bg3d-lop1-kit.css?v=20261122-1" />
+</head>
+<body>
+  <div id="bg3d-stage"></div>
+  <div id="bg3d-labels"></div>
+
+  <header class="hud-topbar">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <a href="../index.html" class="hud-pill hud-back">⬅ Trang chủ</a>
+      <div class="hud-pill hud-title-pill">
+        <span class="badge" style="background:#6F2DBD;">Tr.36–38 & 64–71</span>
+        <h1>Que Tính, Khối Lập Phương & Không Gian 3D</h1>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <button id="reading-mode-btn" class="tool-btn active" onclick="window.BG3D.voice.toggleReadingMode()">
+        📖 Đọc: BẬT
+      </button>
+      <button id="reading-speed-btn" class="tool-btn" onclick="window.BG3D.voice.toggleSlowMode()">
+        🐇 Đọc vừa
+      </button>
+      <button class="tool-btn reward-trophy-btn" onclick="window.BG3D.reward.openTrophyRoom()">
+        🏆 Kho Báu
+      </button>
+      <button id="alias-mode-btn" class="tool-btn" onclick="window.BG3D.alias.toggle()">
+        🏠 Ở Nhà
+      </button>
+      <button class="tool-btn" onclick="window._bg3dApp.resetCamera()">
+        🎯 Góc nhìn
+      </button>
+    </div>
+  </header>
+
+  <aside id="bg3d-inspect-card" class="inspect-card">
+    <button class="inspect-close" onclick="window._bg3dApp.closeInspect()">✕</button>
+    <div id="inspect-tag" class="inspect-tag">SOI CHI TIẾT 3D</div>
+    <div id="inspect-name" class="inspect-name">Vật thể 3D</div>
+    <div id="inspect-body" class="inspect-body"></div>
+    <div id="inspect-math" class="inspect-math"></div>
+  </aside>
+
+  <section class="hud-step-card">
+    <div id="hud-step-dots" class="step-dots"></div>
+    <div class="step-header-row">
+      <div id="hud-step-title" class="step-title"></div>
+    </div>
+    <div id="hud-step-desc" class="step-desc" onclick="window._bg3dApp.speakCurrentStep(true)"></div>
+    <div id="hud-step-question" class="step-question" onclick="window._bg3dApp.speakCurrentStep(true)"></div>
+    <div class="step-nav-row">
+      <button class="btn-3d" onclick="window._bg3dApp.prevStep()">⬅ Trạm trước</button>
+      <button class="btn-3d primary" onclick="window._bg3dApp.nextStep()">Trạm tiếp theo ➡</button>
+    </div>
+  </section>
+
+  <aside id="hud-right-panel" class="hud-right-panel">
+    <div class="panel-header">
+      <h2>🧊 Bàn Thí Nghiệm Khối 3D</h2>
+      <button class="btn-3d" style="min-height:34px;padding:4px 10px;font-size:14px;" onclick="speakEquationNow()">
+        🔊 Đọc kết quả
+      </button>
+    </div>
+    <div class="panel-body">
+      <div id="big-math-box" class="big-math-box" onclick="speakEquationNow()">
+        <div id="big-math-eq" class="big-math-equation" style="font-size:28px;">
+          Đang có: 5 Hình Vuông
+        </div>
+        <div id="big-math-sub" class="big-math-sub">
+          Chạm vào 2 que tính 3D để rút bỏ sao cho chỉ còn đúng 2 hình vuông!
+        </div>
+      </div>
+
+      <div id="station-controls"></div>
+    </div>
+  </aside>
+
+  <script src="../vendor/three.min.js"></script>
+  <script src="../vendor/bg3d-lop1-kit.js?v=20261122-1"></script>
+  <script>
+    'use strict';
+
+    const STICK_GRID_DEFS = [
+      { id: 'h00', x: -1.5, y: 4.5, horiz: true },
+      { id: 'h01', x:  1.5, y: 4.5, horiz: true },
+      { id: 'h10', x: -1.5, y: 2.5, horiz: true },
+      { id: 'h11', x:  1.5, y: 2.5, horiz: true },
+      { id: 'h20', x: -1.5, y: 0.5, horiz: true },
+      { id: 'h21', x:  1.5, y: 0.5, horiz: true },
+      { id: 'v00', x: -3.0, y: 3.5, horiz: false },
+      { id: 'v01', x: -3.0, y: 1.5, horiz: false },
+      { id: 'v10', x:  0.0, y: 3.5, horiz: false },
+      { id: 'v11', x:  0.0, y: 1.5, horiz: false },
+      { id: 'v20', x:  3.0, y: 3.5, horiz: false },
+      { id: 'v21', x:  3.0, y: 1.5, horiz: false }
+    ];
+
+    const state = {
+      station: 0,
+      removedSticks: [],
+      // Trạm 2: Bảo toàn khối lập phương (Trang 71 Bài 3) — Chạm bút gán số đếm 1..8 lên mặt khối!
+      explodedCubes: false,
+      cubeSolved: false,
+      leftStamps: {},
+      rightStamps: {},
+      leftCount: 0,
+      rightCount: 0,
+      // Trạm 3: Bạn Việt đứng thứ mấy (Trang 70 Bài 5)
+      filterBoysOnly: false,
+      vietSolved: false
+    };
+
+    function speakEquationNow() {
+      const box = document.getElementById('big-math-box');
+      const eqText = document.getElementById('big-math-eq').innerText;
+      const subText = document.getElementById('big-math-sub').innerText;
+      window.BG3D.voice.speak(`${eqText}. ${subText}`, null, box, true);
+    }
+
+    let oceanMesh = null;
+    const stageGroup = new THREE.Group();
+    const itemsGroup = new THREE.Group();
+    const charsGroup = new THREE.Group();
+    const animatedObjects = [];
+
+    const app = window.BG3D.createApp({
+      skyColor: 0x131F36,
+      fogDensity: 0.006,
+      initialTheta: 0.2,
+      initialPhi: 1.0,
+      initialRadius: 21,
+      initialTarget: new THREE.Vector3(0, 2.0, 0),
+      audioBasePath: '../',
+      steps: [
+        {
+          title: 'Trạm 1: Câu Đố 12 Que Tính — Bỏ 2 Que Còn 2 Hình Vuông (Trang 38 Bài 3)',
+          clipId: 'geo_step1',
+          voiceText: 'Trạm 1: Câu đố 12 que tính ở trang 38. Ban đầu 12 que tính tạo thành 5 hình vuông. Con hãy chạm trực tiếp vào 2 que tính trên màn hình để nhấc bỏ đi, sao cho chỉ còn lại đúng 2 hình vuông nhé!',
+          desc: 'Ban đầu 12 que tính tạo thành <b>5 hình vuông</b>. Con hãy <b>chạm trực tiếp vào 2 que tính 3D trên màn hình</b> để nhấc bỏ đi sao cho chỉ còn đúng <b>2 hình vuông</b>!',
+          question: 'Chạm vào que tính 3D để thử nhấc ra nhé!',
+          camera: { theta: 0.0, phi: 1.05, radius: 19, target: [0, 2.3, 0] },
+          onEnter() {
+            state.station = 0;
+            state.removedSticks = [];
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 2: Tháp Cao 4 Tầng vs Khối Lập Phương Lớn (Trang 71 Bài 3)',
+          clipId: 'geo_step2',
+          voiceText: 'Trạm 2: So sánh hai khối hình lập phương ở trang 71. Hình màu cam bên trái cao 4 tầng, hình màu tím bên phải thấp hơn. Con hãy dùng bút hoặc ngón tay chạm vào từng khối lập phương nhỏ để gắn số đếm 1, 2, 3 lên mặt khối, hoặc bấm Tách rời 3D rồi chọn xem hai hình có bằng nhau không nhé!',
+          desc: 'Đón đầu <b>Chủ đề 4 (Trang 71 Bài 3)</b>: Hình bên trái cao 4 tầng, hình bên phải thấp hơn. Đố con hai hình có số khối lập phương nhỏ như thế nào với nhau?',
+          question: 'Chạm bút vào từng khối lập phương để gắn số đếm 1, 2, 3 lên mặt khối nhé!',
+          camera: { theta: 0.3, phi: 0.98, radius: 20, target: [0, 1.8, 0] },
+          onEnter() {
+            state.station = 1;
+            state.explodedCubes = false;
+            state.cubeSolved = false;
+            state.leftStamps = {};
+            state.rightStamps = {};
+            state.leftCount = 0;
+            state.rightCount = 0;
+            rebuildStation();
+          }
+        },
+        {
+          title: 'Trạm 3: Soi 3 Mặt Xúc Xắc & Việt Là Bạn Nam Thứ Mấy? (Trang 70–71)',
+          clipId: 'geo_step3',
+          voiceText: 'Trạm 3: Soi 3 mặt xúc xắc 3D và tìm vị trí của bạn Việt ở trang 70. Con hãy nhìn hàng học sinh bên phải và đếm từ trái sang phải xem bạn Việt là bạn nam thứ mấy, rồi bấm chọn đáp án A, B hoặc C ở bên dưới nhé!',
+          desc: 'Khám phá <b>Trang 70 Bài 5 & Trang 71 Bài 2</b>: Xem hàng học sinh và trả lời: <b>Từ trái sang phải, Việt là bạn nam thứ mấy?</b>',
+          question: 'Chú ý chỉ đếm các BẠN NAM từ trái sang phải rồi chọn đáp án A, B hoặc C nhé!',
+          camera: { theta: 0.12, phi: 0.96, radius: 22, target: [0, 1.8, 0] },
+          onEnter() {
+            state.station = 2;
+            state.filterBoysOnly = false;
+            state.vietSolved = false;
+            rebuildStation();
+          }
+        }
+      ],
+      onAnimate(dt, t) {
+        window.BG3D.models.updateOcean(oceanMesh, t);
+        animatedObjects.forEach((fn) => fn(dt, t));
+      }
+    });
+
+    oceanMesh = window.BG3D.models.createOcean(180, 40);
+    oceanMesh.position.y = -1.2;
+    app.scene.add(oceanMesh);
+
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(13.5, 14.5, 1.2, 36),
+      window.BG3D.models.mat(0xF3EFE6, { roughness: 0.45 })
+    );
+    platform.position.y = -0.6;
+    platform.receiveShadow = true;
+    app.scene.add(platform);
+
+    app.scene.add(stageGroup);
+    stageGroup.add(itemsGroup);
+    stageGroup.add(charsGroup);
+
+    function clearGroup(g) {
+      while (g.children.length > 0) g.remove(g.children[0]);
+    }
+
+    function rebuildStation() {
+      clearGroup(itemsGroup);
+      clearGroup(charsGroup);
+      app.clearPickables();
+      app.clearLabels();
+      animatedObjects.length = 0;
+
+      if (state.station === 0) {
+        buildStation1_SquareGridSticks();
+      } else if (state.station === 1) {
+        buildStation2_CubeConservation();
+      } else {
+        buildStation3_DiceAndSpatialRow();
+      }
+    }
+
+    // ========================================================================
+    // TRẠM 1: LƯỚI 12 QUE TÍNH 2x2 (Trang 38 Bài 3b) — KHÔNG lộ đáp án & KHÔNG có nhãn ngang che que tính!
+    // ========================================================================
+    function countSquaresInGrid(removed) {
+      const has = (id) => !removed.includes(id);
+      let smallCount = 0;
+      const sqTL = has('h00') && has('h10') && has('v00') && has('v10');
+      const sqTR = has('h01') && has('h11') && has('v10') && has('v20');
+      const sqBL = has('h10') && has('h20') && has('v01') && has('v11');
+      const sqBR = has('h11') && has('h21') && has('v11') && has('v21');
+      if (sqTL) smallCount++;
+      if (sqTR) smallCount++;
+      if (sqBL) smallCount++;
+      if (sqBR) smallCount++;
+
+      const bigOuter = has('h00') && has('h01') && has('h20') && has('h21') &&
+                       has('v00') && has('v01') && has('v20') && has('v21');
+      const bigCount = bigOuter ? 1 : 0;
+
+      return {
+        smallCount,
+        bigCount,
+        total: smallCount + bigCount,
+        sqTL, sqTR, sqBL, sqBR, bigOuter
+      };
+    }
+
+    function buildStation1_SquareGridSticks() {
+      const M = window.BG3D.models;
+      const franky = M.createCharacter('franky');
+      franky.position.set(-7.5, 0, -1.5);
+      franky.rotation.y = 0.4;
+      const robot = M.createCharacter('robot');
+      robot.position.set(7.5, 0, -1.5);
+      robot.rotation.y = -0.4;
+      charsGroup.add(franky, robot);
+
+      const res = countSquaresInGrid(state.removedSticks);
+
+      const cellDefs = [
+        { ok: res.sqTL, x: -1.5, y: 3.5 },
+        { ok: res.sqTR, x:  1.5, y: 3.5 },
+        { ok: res.sqBL, x: -1.5, y: 1.5 },
+        { ok: res.sqBR, x:  1.5, y: 1.5 }
+      ];
+      cellDefs.forEach((c) => {
+        if (!c.ok) return;
+        const pane = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6, 1.75),
+          M.mat(0x18864B, { transparent: true, opacity: 0.35, emissive: 0x18864B, emissiveIntensity: 0.35 })
+        );
+        pane.position.set(c.x, c.y, -0.05);
+        itemsGroup.add(pane);
+      });
+
+      STICK_GRID_DEFS.forEach((def) => {
+        const isRem = state.removedSticks.includes(def.id);
+        const len = def.horiz ? 2.7 : 1.85;
+        const g = new THREE.Group();
+        const stick = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, len, 14),
+          M.mat(isRem ? 0x475569 : 0xFFD166, {
+            transparent: isRem,
+            opacity: isRem ? 0.35 : 1,
+            emissive: isRem ? 0x000000 : 0xFFB703,
+            emissiveIntensity: isRem ? 0 : 0.2
+          })
+        );
+        const tip = new THREE.Mesh(
+          new THREE.SphereGeometry(0.2, 12, 12),
+          M.mat(isRem ? 0x64748B : 0xE02424)
+        );
+        tip.position.y = len / 2;
+        g.add(stick, tip);
+        if (def.horiz) g.rotation.z = -Math.PI / 2;
+        g.position.set(def.x, def.y, isRem ? -0.5 : 0.1);
+
+        const hit = new THREE.Mesh(
+          new THREE.BoxGeometry(def.horiz ? len + 0.4 : 0.85, def.horiz ? 0.85 : len + 0.4, 0.9),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        g.add(hit);
+        itemsGroup.add(g);
+
+        app.tagPickable(g, {
+          onTap() {
+            const idx = state.removedSticks.indexOf(def.id);
+            if (idx >= 0) {
+              state.removedSticks.splice(idx, 1);
+            } else {
+              if (state.removedSticks.length >= 2) {
+                state.removedSticks.shift();
+              }
+              state.removedSticks.push(def.id);
+            }
+            window.BG3D.sfx.playSlash();
+            rebuildStation();
+            const r = countSquaresInGrid(state.removedSticks);
+            if (state.removedSticks.length === 2 && r.total === 2) {
+              window.BG3D.sfx.playSuccess();
+              window.BG3D.voice.speak(
+                'Giỏi quá! Con đã tự tay rút đi 2 que tính và chỉ còn lại đúng 2 hình vuông!',
+                null,
+                document.getElementById('big-math-box'),
+                true
+              );
+            } else {
+              window.BG3D.voice.speak(
+                `Đã rút ${state.removedSticks.length} que. Đang còn ${r.total} hình vuông!`,
+                null,
+                null,
+                true
+              );
+            }
+          }
+        });
+      });
+
+      const isWin = state.removedSticks.length === 2 && res.total === 2;
+      document.getElementById('big-math-eq').innerHTML = isWin
+        ? `🌟 Còn 2 Hình Vuông!`
+        : `Còn: ${res.total} Hình Vuông`;
+      document.getElementById('big-math-sub').innerHTML = isWin
+        ? `🌟 THÀNH CÔNG! Con đã giải được bài 3b Trang 38!`
+        : `Đã rút ${state.removedSticks.length}/2 que. Hãy chạm trực tiếp vào que tính 3D để còn đúng 2 hình vuông!`;
+
+      const ctrl = document.getElementById('station-controls');
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d orange-btn" onclick="speakGridHint()">💡 Nghe gợi ý (Không lộ đáp án)</button>
+            <button class="btn-3d" onclick="solveGridSticks([])">🔄 Đặt lại 12 que tính</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.speakGridHint = function () {
+      window.BG3D.voice.speak(
+        'Gợi ý cho con: Nếu con rút 1 que tính ở mép góc trên bên trái và 1 que tính ở mép góc dưới bên phải, hoặc rút 2 que ở chữ thập bên trong, hãy xem còn lại mấy hình vuông nhé!',
+        null,
+        null,
+        true
+      );
+    };
+
+    window.solveGridSticks = function (ids) {
+      state.removedSticks = ids.slice();
+      rebuildStation();
+      speakEquationNow();
+    };
+
+    // ========================================================================
+    // TRẠM 2: BẢO TOÀN 8 KHỐI LẬP PHƯƠNG (Trang 71 Bài 3) — Chạm bút tự động gán số 1..8 lên mặt khối!
+    // ========================================================================
+    function buildStation2_CubeConservation() {
+      const M = window.BG3D.models;
+      const nika = M.createCharacter('nika');
+      nika.position.set(-7.5, 0, -2.5);
+      nika.rotation.y = 0.4;
+      const dino = M.createDino(0x2B9348, 1.0);
+      dino.position.set(7.5, 0, -2.5);
+      dino.rotation.y = -0.4;
+      charsGroup.add(nika, dino);
+
+      for (let i = 0; i < 8; i++) {
+        // Khối bên trái
+        const cL = M.createLegoBrick(1, 1, 1.0, 0xE85D1A);
+        if (!state.explodedCubes) {
+          const ix = i % 2;
+          const iy = Math.floor(i / 2);
+          cL.position.set(-4.0 + ix * 1.12, 0.1 + iy * 1.08, 0.5);
+        } else {
+          cL.position.set(-5.2 + i * 1.45, 0.1, -0.8);
+        }
+        if (state.leftStamps[i]) {
+          M.stampNumberOnCube(cL, state.leftStamps[i], '#D9480F');
+        }
+        itemsGroup.add(cL);
+
+        app.tagPickable(cL, {
+          onTap() {
+            if (!state.leftStamps[i]) {
+              state.leftCount++;
+              state.leftStamps[i] = state.leftCount;
+              M.stampNumberOnCube(cL, state.leftStamps[i], '#D9480F');
+            }
+            const baseY = cL.position.y;
+            cL.position.y = baseY + 0.35;
+            setTimeout(() => { cL.position.y = baseY; }, 220);
+            window.BG3D.voice.speakNumber(state.leftStamps[i]);
+            updateCubeHUDText();
+          }
+        });
+
+        // Khối bên phải
+        const cR = M.createLegoBrick(1, 1, 1.0, 0x6F2DBD);
+        if (!state.explodedCubes) {
+          const ix = i % 2;
+          const iz = Math.floor(i / 2) % 2;
+          const iy = Math.floor(i / 4);
+          cR.position.set(3.0 + ix * 1.12, 0.1 + iy * 1.08, 0.0 + iz * 1.12);
+        } else {
+          cR.position.set(-5.2 + i * 1.45, 0.1, 1.6);
+        }
+        if (state.rightStamps[i]) {
+          M.stampNumberOnCube(cR, state.rightStamps[i], '#5F3DC4');
+        }
+        itemsGroup.add(cR);
+
+        app.tagPickable(cR, {
+          onTap() {
+            if (!state.rightStamps[i]) {
+              state.rightCount++;
+              state.rightStamps[i] = state.rightCount;
+              M.stampNumberOnCube(cR, state.rightStamps[i], '#5F3DC4');
+            }
+            const baseY = cR.position.y;
+            cR.position.y = baseY + 0.35;
+            setTimeout(() => { cR.position.y = baseY; }, 220);
+            window.BG3D.voice.speakNumber(state.rightStamps[i]);
+            updateCubeHUDText();
+          }
+        });
+      }
+
+      updateCubeHUDText();
+
+      const ctrl = document.getElementById('station-controls');
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d orange-btn" onclick="toggleExplodeCubes()">
+              ${state.explodedCubes ? '🔄 Ghép lại 2 khối' : '💥 Tách Rời 3D để đếm'}
+            </button>
+            <button class="btn-3d" onclick="resetCubeStamps()">🧹 Xóa số đếm lại</button>
+            <button class="btn-3d green-btn" onclick="answerCube(true)">✅ Hai hình BẰNG NHAU</button>
+            <button class="btn-3d break-btn" onclick="answerCube(false)">Hình Trái nhiều hơn</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateCubeHUDText() {
+      document.getElementById('big-math-eq').innerHTML = state.cubeSolved
+        ? `8 Khối = 8 Khối 🌟`
+        : `Trái: ${state.leftCount} · Phải: ${state.rightCount}`;
+      document.getElementById('big-math-sub').innerHTML = state.cubeSolved
+        ? `🌟 ĐÚNG RỒI! Cả hai hình đều có đúng 8 khối lập phương nhỏ bằng nhau!`
+        : `Chạm bút vào từng khối lập phương để gắn số đếm (1, 2, 3...) lên mặt khối!`;
+    }
+
+    window.resetCubeStamps = function () {
+      state.leftStamps = {};
+      state.rightStamps = {};
+      state.leftCount = 0;
+      state.rightCount = 0;
+      state.cubeSolved = false;
+      rebuildStation();
+      window.BG3D.voice.speak('Đã xóa số trên các khối. Con hãy dùng bút chạm vào từng khối để đếm từ 1 nhé!', null, null, true);
+    };
+
+    window.toggleExplodeCubes = function () {
+      state.explodedCubes = !state.explodedCubes;
+      window.BG3D.sfx.playWhoosh();
+      rebuildStation();
+      window.BG3D.voice.speak(
+        state.explodedCubes
+          ? 'Đã tách rời thành 2 hàng! Con hãy đếm xem số khối ở hai hàng như thế nào với nhau rồi bấm chọn đáp án nhé!'
+          : 'Đã ghép lại thành 2 khối như trong sách!',
+        null,
+        null,
+        true
+      );
+    };
+
+    window.answerCube = function (isEqual) {
+      if (isEqual) {
+        state.cubeSolved = true;
+        window.BG3D.sfx.playSuccess();
+        rebuildStation();
+        window.BG3D.voice.speak('Chính xác! Dù hình bên trái xếp cao hơn nhưng cả hai hình đều được ghép từ đúng 8 khối lập phương nhỏ bằng nhau!', null, document.getElementById('big-math-box'), true);
+      } else {
+        window.BG3D.sfx.playBreakAlarm();
+        window.BG3D.voice.speak('Bị chiều cao đánh lừa rồi! Con hãy bấm nút Tách Rời 3D để xếp 2 khối thành 2 hàng ngang và đếm lại nhé!', null, null, true);
+      }
+    };
+
+    // ========================================================================
+    // TRẠM 3: XÚC XẮC 3D & BẠN VIỆT ĐỨNG THỨ MẤY (Trang 70–71) — KHÔNG lộ sẵn đáp án!
+    // ========================================================================
+    function buildStation3_DiceAndSpatialRow() {
+      const M = window.BG3D.models;
+      const diceGroup = new THREE.Group();
+      diceGroup.position.set(-5.2, 1.6, 0.5);
+      const diceCube = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 2.6, 2.6),
+        M.mat(0xF8FAFC, { roughness: 0.25 })
+      );
+      diceGroup.add(diceCube);
+
+      const dotMat = M.mat(0x1E293B);
+      const addDot = (x, y, z) => {
+        const d = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), dotMat);
+        d.position.set(x, y, z);
+        diceGroup.add(d);
+      };
+      [[-0.65, -0.65], [0.65, -0.65], [0, 0], [-0.65, 0.65], [0.65, 0.65]].forEach(([dx, dz]) => addDot(dx, 1.31, dz));
+      [[-0.6, 0.65], [-0.6, 0], [-0.6, -0.65], [0.6, 0.65], [0.6, 0], [0.6, -0.65]].forEach(([dx, dy]) => addDot(dx, dy, 1.31));
+      [[-0.6, 0.6], [0.6, 0.6], [-0.6, -0.6], [0.6, -0.6]].forEach(([dz, dy]) => addDot(1.31, dy, dz));
+
+      itemsGroup.add(diceGroup);
+
+      const rowStudents = [
+        { isBoy: true,  type: 'mario', isViet: false },
+        { isBoy: false, type: 'nami',  isViet: false },
+        { isBoy: true,  type: 'zoro',  isViet: false },
+        { isBoy: false, type: 'nami',  isViet: false },
+        { isBoy: true,  type: 'nika',  isViet: true },
+        { isBoy: false, type: 'nami',  isViet: false }
+      ];
+
+      rowStudents.forEach((st, idx) => {
+        const ch = M.createCharacter(st.type);
+        ch.scale.setScalar(0.75);
+        const stepBackZ = (state.filterBoysOnly && !st.isBoy) ? -3.5 : 0.6;
+        const posX = -0.8 + idx * 1.65;
+        ch.position.set(posX, 0, stepBackZ);
+        if (state.filterBoysOnly && !st.isBoy) {
+          ch.scale.setScalar(0.45);
+        }
+        charsGroup.add(ch);
+
+        // Chỉ gắn thẻ tên nhỏ gọn "👦 Việt" (KHÔNG ghi lộ đáp án "Bạn Nam thứ 3!")
+        if (st.isViet) {
+          app.addLabel({
+            html: `👦 Việt`,
+            styleClass: 'green',
+            getPos: () => [posX, 2.8, stepBackZ],
+            speakText: 'Đây là bạn Việt!'
+          });
+        }
+      });
+
+      document.getElementById('big-math-eq').innerHTML = state.vietSolved
+        ? `Việt = Bạn Nam Thứ 3 🌟`
+        : `Việt = Bạn Nam Thứ [ ? ]`;
+      document.getElementById('big-math-sub').innerHTML = state.vietSolved
+        ? `🌟 ĐÚNG RỒI! Từ trái sang phải, Việt là bạn nam thứ 3 (Đáp án C)!`
+        : `Từ trái sang phải, Việt là bạn nam thứ mấy? Chọn A, B hoặc C nhé!`;
+
+      const ctrl = document.getElementById('station-controls');
+      ctrl.innerHTML = `
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d blue-btn" onclick="toggleFilterBoys()">
+              ${state.filterBoysOnly ? '👫 Hiện cả hàng' : '👦 Tách riêng bạn nam'}
+            </button>
+            <button class="btn-3d orange-btn" onclick="answerViet(4)">A. Thứ 4</button>
+            <button class="btn-3d orange-btn" onclick="answerViet(6)">B. Thứ 6</button>
+            <button class="btn-3d orange-btn" onclick="answerViet(3)">C. Thứ 3</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <div>
+            <button class="btn-3d" onclick="app.flyTo({target:[-5.2,1.6,0.5], radius:12, theta:0.1, phi:0.55})">🎲 Mặt Trên</button>
+            <button class="btn-3d" onclick="app.flyTo({target:[-5.2,1.6,0.5], radius:12, theta:0.95, phi:1.1})">🎲 Mặt Phải</button>
+            <button class="btn-3d" onclick="app.flyTo({target:[-5.2,1.6,0.5], radius:12, theta:0.05, phi:1.15})">🎲 Mặt Trước</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.toggleFilterBoys = function () {
+      state.filterBoysOnly = !state.filterBoysOnly;
+      window.BG3D.sfx.playWhoosh();
+      rebuildStation();
+      window.BG3D.voice.speak(
+        state.filterBoysOnly
+          ? 'Các bạn nữ đã lùi lại! Bây giờ con hãy đếm các bạn nam từ trái sang phải xem Việt đứng thứ mấy nhé!'
+          : 'Đã hiện lại cả hàng học sinh!',
+        null,
+        null,
+        true
+      );
+    };
+
+    window.answerViet = function (chosen) {
+      if (chosen === 3) {
+        state.vietSolved = true;
+        window.BG3D.sfx.playSuccess();
+        rebuildStation();
+        window.BG3D.voice.speak('Chính xác! Từ trái sang phải, chỉ tính các bạn nam thì Việt là bạn nam thứ 3! Đáp án đúng là C!', null, document.getElementById('big-math-box'), true);
+      } else {
+        window.BG3D.sfx.playBreakAlarm();
+        window.BG3D.voice.speak('Chưa đúng rồi! Đề bài chỉ hỏi Việt là BẠN NAM thứ mấy từ trái sang phải thôi. Con hãy bấm nút Tách riêng bạn nam để đếm nhé!', null, null, true);
+      }
+    };
+
+    window._onAliasChange = function () {
+      rebuildStation();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,1199 @@
+/* ============================================================================
+   BG3D-LOP1-KIT.CSS — UX iPad-First Game HUD cho Bé Lớp 1 (6–7 tuổi)
+   Giải phóng 80%–90% màn hình giữa cho Hoạt họa 3D trên iPad Pro M4 & MacBook
+   - Thanh Topbar + Thanh Chọn Trạm mỏng gọn ở mép trên
+   - Bảng Toán & Nút Thao Tác nằm ngang dạng Dock Game ở sát mép dưới
+   - Nút Thu nhỏ / Phóng to 100% 3D trên mọi thanh
+   ============================================================================ */
+:root {
+  --bg-page: #F5F1E6;
+  --bg-glass: rgba(253, 250, 243, 0.84);
+  --bg-glass-strong: rgba(254, 252, 247, 0.90);
+  --bg-ink: #1B1915;
+  --bg-muted: #575246;
+  --bg-line: rgba(27, 25, 21, 0.14);
+  --accent-orange: #E85D1A;
+  --accent-green: #18864B;
+  --accent-blue: #1864AB;
+  --accent-amber: #D98200;
+  --accent-red: #D93025;
+  --accent-purple: #6F2DBD;
+  --font-sans: 'Quicksand', 'Nunito', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'SF Pro Rounded', 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #102038;
+  color: var(--bg-ink);
+  font-family: var(--font-sans);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+/* 3D Canvas Viewport — Toàn màn hình */
+#bg3d-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  width: 100dvw;
+  height: 100dvh;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+#bg3d-stage:active {
+  cursor: grabbing;
+}
+
+/* 3D Projected Callout Labels Layer */
+#bg3d-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  overflow: hidden;
+}
+
+.label-3d {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(24, 22, 18, 0.88);
+  color: #FFFDF7;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.32);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
+  font-family: var(--font-sans);
+}
+.label-3d:hover, .label-3d:active {
+  transform: translate(-50%, -106%) scale(1.06);
+  background: var(--accent-orange);
+  border-color: #FFE066;
+}
+.label-3d::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px 5px 0;
+  border-style: solid;
+  border-color: rgba(24, 22, 18, 0.88) transparent transparent;
+}
+.label-3d.highlight {
+  background: var(--accent-orange);
+  color: #FFF;
+  border-color: #FFE066;
+  font-size: 17px;
+}
+.label-3d.green {
+  background: rgba(24, 134, 75, 0.92);
+  border-color: #A3F7BF;
+}
+.label-3d.blue {
+  background: rgba(24, 100, 171, 0.92);
+  border-color: #99E9F2;
+}
+.label-3d.red {
+  background: rgba(217, 48, 37, 0.92);
+  border-color: #FFC9C9;
+}
+.label-3d.purple {
+  background: rgba(111, 45, 189, 0.92);
+  border-color: #E5DBFF;
+}
+
+/* Hiệu ứng Karaoke Highlight khi đang đọc to tiếng Việt */
+.reading-active {
+  background: #FFF3BF !important;
+  outline: 3px solid #F59F00 !important;
+  box-shadow: 0 0 0 5px rgba(245, 159, 0, 0.25) !important;
+  border-radius: 12px;
+  transition: all 0.18s ease;
+}
+
+/* ============================================================================
+   1. THANH TOPBAR MỎNG GỌN 1 HÀNG Ở MÉP TRÊN (Không bao giờ rớt thành 2 hàng dày)
+   ============================================================================ */
+.hud-topbar {
+  position: fixed;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hud-topbar::-webkit-scrollbar {
+  display: none;
+}
+.hud-topbar > * {
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.hud-pill {
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  border-radius: 999px;
+  padding: 5px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.hud-back {
+  text-decoration: none;
+  color: var(--bg-ink);
+  font-weight: 800;
+  font-size: 15px;
+  padding: 6px 12px;
+}
+
+.hud-title-pill .badge {
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-orange);
+  color: #FFF;
+}
+.hud-title-pill h1 {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--bg-ink);
+  white-space: nowrap;
+}
+
+.hud-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.tool-btn {
+  border: 1.5px solid rgba(27, 25, 21, 0.14);
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--bg-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  padding: 6px 11px;
+  min-height: 40px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.tool-btn:active {
+  transform: scale(0.95);
+}
+.tool-btn.active {
+  background: #18864B;
+  color: #FFF;
+  border-color: #A3F7BF;
+}
+.tool-btn.warn-btn {
+  background: #FFF3BF;
+  color: #7C4D00;
+  border-color: #FCC419;
+}
+.tool-btn.eye-btn {
+  background: #1864AB;
+  color: #FFF;
+  border-color: #99E9F2;
+}
+
+/* Nút Thu nhỏ / Mở rộng trên các thanh */
+.panel-min-btn {
+  border: 1.5px solid rgba(27, 25, 21, 0.2);
+  background: #FFE3E3;
+  color: #C92A2A;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 900;
+  padding: 4px 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.panel-min-btn:active {
+  background: #FA5252;
+  color: #FFF;
+}
+
+.panel-info-btn {
+  border: 1.5px solid #1864AB;
+  background: #E7F5FF;
+  color: #1864AB;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 900;
+  padding: 4px 10px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Nút nổi khôi phục (Floating Restore Pill) ở góc màn hình khi thu gọn */
+.restore-dock {
+  position: fixed;
+  z-index: 35;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.restore-dock.left-dock {
+  top: 56px;
+  left: 12px;
+}
+.restore-dock.right-dock {
+  bottom: 12px;
+  right: 12px;
+}
+.restore-pill-btn {
+  pointer-events: auto;
+  border: 2px solid #FFE066;
+  background: rgba(24, 22, 18, 0.92);
+  color: #FFE066;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 900;
+  padding: 8px 16px;
+  min-height: 44px;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+.restore-pill-btn.visible {
+  display: inline-flex;
+}
+
+/* ============================================================================
+   2. THANH CHỌN TRẠM & CÂU HỎI MỎNG GỌN PHÍA TRÊN (.hud-step-card)
+   Mặc định chỉ chiếm 1 dải mỏng dưới Topbar, bấm "📖 Lời dẫn" mới mở rộng!
+   ============================================================================ */
+.hud-step-card {
+  position: fixed;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: calc(100vw - 20px);
+  z-index: 24;
+  background: rgba(254, 252, 247, 0.88);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  border-radius: 20px;
+  padding: 7px 12px;
+  transition: transform 0.22s ease, opacity 0.2s ease;
+}
+.hud-step-card.collapsed,
+.hero-banner-left.collapsed {
+  transform: translate(-50%, -140%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.step-dot {
+  border: 1.5px solid var(--bg-line);
+  background: #FFF;
+  color: var(--bg-muted);
+  font-size: 14px;
+  font-weight: 800;
+  padding: 4px 11px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.step-dot.active {
+  background: var(--bg-ink);
+  color: #FFE066;
+  border-color: var(--bg-ink);
+}
+
+.step-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+}
+.step-title {
+  font-size: 16.5px;
+  font-weight: 900;
+  color: var(--bg-ink);
+  line-height: 1.25;
+}
+.speak-pill-btn {
+  border: 1.5px solid #E85D1A;
+  background: #FFF4E6;
+  color: #D9480F;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 4px 11px;
+  min-height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Nội dung lời giảng dài được ẩn gọn mặc định để không che 3D, bấm nút "📖 Lời dẫn" sẽ xổ xuống */
+.step-desc,
+.step-question,
+.step-nav-row {
+  display: none !important;
+}
+.hud-step-card.expanded {
+  width: min(680px, calc(100vw - 20px));
+  padding: 12px 16px;
+}
+.hud-step-card.expanded .step-desc {
+  display: block !important;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.42;
+  color: #2B2822;
+  margin-top: 8px;
+  margin-bottom: 8px;
+  padding: 4px 6px;
+}
+.hud-step-card.expanded .step-question {
+  display: block !important;
+  background: #FFF3BF;
+  border-left: 4px solid #F08C00;
+  padding: 8px 12px;
+  border-radius: 0 10px 10px 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: #5C3C00;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.hud-step-card.expanded .step-nav-row {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============================================================================
+   3. DOCK GAME NẰM NGANG Ở MÉP DƯỚI (.hud-right-panel)
+   Không bao giờ chắn dọc bên phải màn hình iPad nữa!
+   ============================================================================ */
+.hud-right-panel {
+  position: fixed;
+  top: auto;
+  left: 50%;
+  right: auto;
+  bottom: 10px;
+  transform: translateX(-50%);
+  width: min(1140px, calc(100vw - 20px));
+  max-width: calc(100vw - 20px);
+  max-height: 178px;
+  z-index: 25;
+  background: rgba(254, 252, 247, 0.88);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, max-height 0.22s ease;
+}
+.hud-right-panel.show-tenframe {
+  max-height: 290px;
+}
+.hud-right-panel.collapsed,
+.hub-drawer.collapsed {
+  transform: translate(-50%, calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-header {
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--bg-line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: rgba(243, 239, 230, 0.75);
+}
+.panel-header h2 {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--bg-ink);
+}
+
+/* Thân Dock xếp NGANG: Bên trái là Hộp Phép Tính, Bên phải là các Nút Tương Tác */
+.panel-body {
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Hộp Phép Tính Cỡ Lớn (Gọn chiều cao để nằm vừa Dock ngang) */
+.big-math-box {
+  background: #181612;
+  color: #FFFDF7;
+  border-radius: 16px;
+  padding: 8px 14px;
+  text-align: center;
+  border: 2.5px solid #FFD166;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
+  cursor: pointer;
+  flex: 0 0 310px;
+  max-width: 340px;
+}
+.big-math-equation {
+  font-family: var(--font-mono);
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.big-math-equation .num-a { color: #7CC6FE; }
+.big-math-equation .op-sign { color: #FF6B6B; font-size: 36px; }
+.big-math-equation .num-b { color: #FFB703; }
+.big-math-equation .eq-sign { color: #DDD6C7; }
+.big-math-equation .num-res {
+  color: #8CE0B0;
+  background: rgba(140, 224, 176, 0.16);
+  border: 2px dashed #8CE0B0;
+  padding: 1px 10px;
+  border-radius: 12px;
+}
+.big-math-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #FFE066;
+  line-height: 1.25;
+}
+
+/* Ẩn mặc định khung 2D Ten-Frame (vì đã có khay 3D trên sân khấu), bấm nút "📦 Khay 10 ô" mới bật */
+.ten-frame-card-group {
+  display: none !important;
+  flex: 0 0 230px;
+}
+.hud-right-panel.show-tenframe .ten-frame-card-group {
+  display: block !important;
+}
+
+.ten-frame-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  background: #23201A;
+  padding: 6px;
+  border-radius: 12px;
+}
+.ten-cell {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: #FFF;
+  cursor: pointer;
+}
+.ten-cell.filled-a {
+  background: #1D70B8;
+  border-style: solid;
+  border-color: #99E9F2;
+}
+.ten-cell.filled-b {
+  background: #E85D1A;
+  border-style: solid;
+  border-color: #FFE066;
+}
+.ten-cell.empty-hint {
+  background: rgba(140, 224, 176, 0.18);
+  border-color: #8CE0B0;
+  color: #8CE0B0;
+}
+
+/* Khu vực nút điều khiển từng trạm trải ngang trong Dock dưới */
+#station-controls {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-width: 320px;
+}
+#station-controls > .ctrl-group {
+  flex: 1;
+  margin-top: 0 !important;
+  padding: 7px 10px;
+}
+
+.ctrl-group {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid var(--bg-line);
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+.ctrl-group-title {
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--bg-muted);
+  margin-bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Nút bấm 3D vừa vặn trong Dock ngang */
+.btn-3d {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 2px solid rgba(27, 25, 21, 0.16);
+  background: #FFF;
+  color: var(--bg-ink);
+  font-weight: 900;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  font-family: var(--font-sans);
+  box-shadow: 0 2px 0 rgba(27, 25, 21, 0.12);
+}
+.btn-3d:active {
+  transform: translateY(2px) scale(0.98);
+}
+.btn-3d.primary {
+  background: var(--bg-ink);
+  color: #FFE066;
+  border-color: var(--bg-ink);
+}
+.btn-3d.orange-btn {
+  background: var(--accent-orange);
+  color: #FFF;
+  border-color: #B8430E;
+}
+.btn-3d.blue-btn {
+  background: var(--accent-blue);
+  color: #FFF;
+  border-color: #0F477A;
+}
+.btn-3d.green-btn {
+  background: var(--accent-green);
+  color: #FFF;
+  border-color: #105E34;
+}
+.btn-3d.break-btn {
+  background: var(--accent-red);
+  color: #FFF;
+  border-color: #9E1F17;
+  width: 100%;
+}
+
+/* Click-to-Inspect Floating Card */
+.inspect-card {
+  position: fixed;
+  top: 112px;
+  left: 12px;
+  width: 300px;
+  z-index: 28;
+  background: rgba(24, 22, 18, 0.94);
+  color: #FFFDF7;
+  border: 2px solid #FFE066;
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+  display: none;
+}
+.inspect-card.visible {
+  display: block;
+}
+.inspect-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  background: rgba(255,255,255,0.18);
+  border: none;
+  color: #FFF;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.inspect-tag {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #FFE066;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+.inspect-name {
+  font-size: 18px;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+.inspect-body {
+  font-size: 15px;
+  font-weight: 700;
+  color: #EFEAE0;
+  line-height: 1.38;
+}
+.inspect-math {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 900;
+  color: #8CE0B0;
+  text-align: center;
+}
+
+/* ============================================================================
+   HỆ THỐNG REWARD DOPAMINE (PHÁO HOA CONFETTI, XU VÀNG, THẺ ANH HÙNG & RƯƠNG KHO BÁU)
+   ============================================================================ */
+.reward-pill-btn {
+  border: 2px solid #FFD166 !important;
+  background: linear-gradient(135deg, #181612 0%, #2B2418 100%) !important;
+  color: #FFE066 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 4px 16px rgba(255, 183, 3, 0.35) !important;
+  animation: pulseGold 2s infinite alternate;
+}
+@keyframes pulseGold {
+  from { box-shadow: 0 4px 12px rgba(255, 183, 3, 0.25); }
+  to { box-shadow: 0 4px 20px rgba(255, 183, 3, 0.65); }
+}
+
+#bg3d-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 130;
+}
+
+/* Popup Thưởng Chiến Thắng (Dopamine Victory Banner) */
+.reward-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  z-index: 125;
+  background: linear-gradient(145deg, #1A1829 0%, #0F172A 100%);
+  color: #FFFDF7;
+  border: 4px solid #FFD166;
+  border-radius: 28px;
+  padding: 20px 26px;
+  width: min(500px, 92vw);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(255, 209, 102, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.reward-popup.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+.reward-stars-row {
+  font-size: 40px;
+  line-height: 1.1;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 4px 10px rgba(255, 183, 3, 0.6));
+}
+.reward-title {
+  font-size: 26px;
+  font-weight: 900;
+  color: #FFE066;
+  margin-bottom: 6px;
+}
+.reward-gain-pills {
+  display: inline-flex;
+  gap: 10px;
+  margin: 8px 0 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.reward-gain-pill {
+  background: rgba(255, 209, 102, 0.18);
+  border: 2px solid #FFD166;
+  color: #FFE066;
+  font-size: 18px;
+  font-weight: 900;
+  padding: 6px 16px;
+  border-radius: 999px;
+}
+.reward-hero-unlock {
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px dashed #8CE0B0;
+  border-radius: 18px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.reward-hero-unlock .hero-emoji {
+  font-size: 38px;
+}
+.reward-hero-unlock .hero-name {
+  font-size: 20px;
+  font-weight: 900;
+  color: #8CE0B0;
+}
+.reward-hero-unlock .hero-bounty {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #FFE066;
+}
+
+/* Modal Phòng Trưng Bày Kho Báu & Sân Khấu Tuyệt Chiêu 3D 9 Siêu Anh Hùng */
+.trophy-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(10, 16, 28, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+.trophy-modal.visible {
+  display: flex;
+}
+.trophy-card {
+  background: linear-gradient(155deg, #131B2E 0%, #0C1322 100%);
+  color: #FFFDF7;
+  border: 3.5px solid #FFD166;
+  border-radius: 26px;
+  width: min(1060px, 96vw);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 14px 18px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.trophy-showcase-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+@media (max-width: 860px) {
+  .trophy-showcase-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.trophy-3d-arena-box {
+  background: radial-gradient(circle at 50% 38%, #1E3A5F 0%, #0B1323 78%);
+  border: 2.5px solid #FFD166;
+  border-radius: 20px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: inset 0 0 32px rgba(76, 201, 240, 0.22);
+  position: relative;
+}
+#trophy-3d-canvas-wrap {
+  width: 100%;
+  height: 255px;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+#trophy-3d-canvas-wrap:active {
+  cursor: grabbing;
+}
+.arena-hero-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 3;
+}
+.arena-hero-tag {
+  background: rgba(15, 23, 42, 0.82);
+  border: 1.5px solid #FFD166;
+  color: #FFE066;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.arena-move-banner {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: #8CE0B0;
+  min-height: 24px;
+  margin: 4px 0;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+}
+.arena-move-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.arena-move-btn {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 2px solid #FFD166;
+  background: linear-gradient(135deg, #E85D1A 0%, #D93025 100%);
+  color: #FFF;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 900;
+  padding: 6px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 3px 0 #7F1D1D;
+  transition: transform 0.1s ease;
+}
+.arena-move-btn.alt-move {
+  background: linear-gradient(135deg, #1864AB 0%, #6F2DBD 100%);
+  box-shadow: 0 3px 0 #1E1B4B;
+}
+.arena-move-btn:active {
+  transform: translateY(2px) scale(0.98);
+}
+
+.hero-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+@media (max-width: 640px) {
+  .hero-collection-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.hero-card-item {
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 8px;
+  text-align: center;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+.hero-card-item.unlocked {
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border-color: rgba(255, 209, 102, 0.65);
+  cursor: pointer;
+}
+.hero-card-item.unlocked.selected-hero {
+  background: linear-gradient(145deg, rgba(232, 93, 26, 0.35) 0%, rgba(24, 134, 75, 0.38) 100%);
+  border-color: #FFE066;
+  border-width: 2.5px;
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.55);
+  transform: translateY(-2px);
+}
+.hero-card-item.unlocked:active {
+  transform: scale(0.96);
+}
+.hero-card-item.locked {
+  opacity: 0.48;
+  filter: grayscale(1);
+}
+.hero-card-3d-thumb {
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 45%, rgba(76, 201, 240, 0.28) 0%, rgba(15, 23, 42, 0.85) 80%);
+  border: 1.5px solid rgba(255, 209, 102, 0.45);
+  object-fit: contain;
+  margin-bottom: 4px;
+  display: block;
+}
+.hero-card-move-pill {
+  margin-top: 4px;
+  background: rgba(232, 93, 26, 0.25);
+  border: 1px solid #FFB703;
+  color: #FFE066;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.reward-hero-3d-img {
+  width: 112px;
+  height: 112px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 209, 102, 0.35) 0%, rgba(15, 23, 42, 0.9) 80%);
+  border: 2px solid #FFD166;
+  object-fit: contain;
+  margin: 4px auto 6px;
+  display: block;
+}
+.tracer-close-big {
+  border: 2.5px solid #FFF;
+  background: #D93025 !important;
+  color: #FFFFFF !important;
+  font-family: var(--font-sans);
+  font-size: 16px !important;
+  font-weight: 900;
+  padding: 7px 16px !important;
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ============================================================================
+   4. CHẾ ĐỘ THU NHỎ TOÀN BỘ (body.mini-hud-mode) — MẶC ĐỊNH TRÊN IPAD SAFARI
+   Tất cả module hỗ trợ VẪN ĐỌC TO & VẪN BẤM ĐƯỢC nhưng thu gọn thành 2 dải
+   Micro-Pill trong suốt ở sát viền trên (38px) & viền dưới (60px),
+   giải phóng >86% màn hình iPad cho hoạt họa 3D!
+   ============================================================================ */
+body.mini-hud-mode .hud-topbar {
+  top: 6px;
+  left: 8px;
+  right: 8px;
+}
+body.mini-hud-mode .hud-pill,
+body.mini-hud-mode .tool-btn {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+body.mini-hud-mode .hud-title-pill h1 {
+  font-size: 14px;
+}
+body.mini-hud-mode .hud-title-pill .badge {
+  font-size: 11px;
+  padding: 2px 7px;
+}
+
+/* Thanh Trạm thu thành 1 viên thuốc 36px duy nhất (vẫn có nút 🔊 Đọc câu hỏi) */
+body.mini-hud-mode .hud-step-card:not(.expanded) {
+  top: 45px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(18, 26, 42, 0.76);
+  border: 1.5px solid rgba(255, 224, 102, 0.65);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+}
+body.mini-hud-mode .hud-step-card:not(.expanded) .step-header-row {
+  display: none !important;
+}
+body.mini-hud-mode .hud-step-card:not(.expanded) .step-dot {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+/* Thanh Toán & Điều Khiển dưới đáy thu thành 1 dải Micro-Dock 58px gọn gàng */
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) {
+  bottom: 8px;
+  max-height: 62px;
+  width: auto;
+  max-width: calc(100vw - 16px);
+  border-radius: 999px;
+  background: rgba(18, 26, 42, 0.84);
+  border: 1.5px solid rgba(255, 224, 102, 0.72);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .panel-header {
+  display: none !important;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .panel-body {
+  padding: 6px 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .panel-body::-webkit-scrollbar {
+  display: none;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .big-math-box {
+  flex: 0 0 auto;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border-width: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .big-math-equation {
+  font-size: 24px;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .big-math-equation .op-sign {
+  font-size: 25px;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .big-math-sub {
+  display: none !important;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) #station-controls {
+  min-width: 0;
+  flex: 0 0 auto;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .ctrl-group:not(.ten-frame-card-group) {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .ctrl-group-title {
+  display: none !important;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .ctrl-group > div:not(.ctrl-group-title) {
+  display: inline-flex !important;
+  gap: 5px !important;
+  margin-bottom: 0 !important;
+}
+body.mini-hud-mode .hud-right-panel:not(.show-tenframe) .btn-3d {
+  min-height: 36px;
+  padding: 4px 11px;
+  font-size: 13.5px;
+  border-radius: 999px;
+  white-space: nowrap;
+  width: auto !important;
+  flex-shrink: 0;
+}
+
+/* Trang chủ (index.html) ở chế độ Thu nhỏ toàn bộ */
+body.mini-hud-mode .hub-drawer {
+  bottom: 8px;
+  border-radius: 20px;
+  background: rgba(18, 26, 42, 0.80);
+}
+body.mini-hud-mode .hub-drawer .panel-header {
+  display: none !important;
+}
+body.mini-hud-mode .hub-drawer .hub-body {
+  padding: 6px 10px;
+  gap: 8px;
+}
+body.mini-hud-mode .hub-drawer .lesson-card {
+  padding: 6px 10px;
+  border-radius: 14px;
+}
+body.mini-hud-mode .hub-drawer .lesson-desc,
+body.mini-hud-mode .hub-drawer .ctrl-group p {
+  display: none !important;
+}
+body.mini-hud-mode .hub-drawer .lesson-title {
+  font-size: 14.5px;
+  margin-bottom: 2px;
+}
+body.mini-hud-mode .hub-drawer .lesson-go {
+  font-size: 12.5px;
+}
